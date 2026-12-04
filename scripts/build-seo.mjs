@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { PROJECTS } from './projects-data.mjs';
 import {
   SITE_URL, PAGE_SEO, SEO_START, SEO_END, FAQ,
-  seoBlock, organizationJsonLd, faqJsonLd,
+  seoBlock, organizationJsonLd, faqJsonLd, canonicalPath,
 } from './seo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -112,8 +112,9 @@ function buildSitemap() {
     if (fs.existsSync(path.join(ROOT, file))) entries.push({ url: `/project/${p.slug}.html`, file });
   }
 
+  // 사이트맵에는 308 리디렉션되지 않는 최종 주소(확장자 없음)만 넣는다
   const body = entries.map((e) =>
-    `  <url>\n    <loc>${SITE_URL}${e.url}</loc>\n    <lastmod>${lastmod(e.file)}</lastmod>\n  </url>`,
+    `  <url>\n    <loc>${SITE_URL}${canonicalPath(e.url)}</loc>\n    <lastmod>${lastmod(e.file)}</lastmod>\n  </url>`,
   ).join('\n');
 
   return `<?xml version="1.0" encoding="UTF-8"?>

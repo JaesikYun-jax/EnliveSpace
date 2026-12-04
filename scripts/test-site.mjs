@@ -14,7 +14,7 @@ import fs from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITE_URL, PAGE_SEO, FAQ, BUSINESS, SITE_VERIFICATION } from './seo.mjs';
+import { SITE_URL, PAGE_SEO, FAQ, BUSINESS, SITE_VERIFICATION, canonicalPath } from './seo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -351,7 +351,8 @@ function findType(docs, type) {
 
 function checkSeo(report, page, html) {
   const tag = `[${page}]`;
-  const expected = SITE_URL + page;
+  // Pages 가 .html 을 떼고 308 리디렉션하므로 대표 주소는 확장자 없는 쪽
+  const expected = SITE_URL + canonicalPath(page);
 
   // 생성 블록 마커 — 손으로 고친 흔적이 남아 다음 빌드에 날아가는 사고 방지
   report.ok(
@@ -521,8 +522,13 @@ async function checkCrawlFiles(report, base) {
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 
   for (const page of PAGES) {
-    report.ok(locs.includes(SITE_URL + page), `sitemap lists ${page}`, `${SITE_URL + page} 누락`);
+    const loc = SITE_URL + canonicalPath(page);
+    report.ok(locs.includes(loc), `sitemap lists ${page} as ${canonicalPath(page)}`, `${loc} 누락`);
   }
+  // 308 리디렉션되는 .html 주소가 사이트맵에 남아 있으면 서치콘솔이 경고한다
+  report.ok(!locs.some((l) => l.endsWith('.html')),
+    'sitemap has no .html URLs (all would 308-redirect on Pages)',
+    JSON.stringify(locs.filter((l) => l.endsWith('.html'))));
   report.ok(locs.length === PAGES.length,
     `sitemap lists exactly the ${PAGES.length} public pages`, `got ${locs.length}: ${JSON.stringify(locs)}`);
   report.ok(!locs.some((l) => l.includes('/secret/')),

@@ -100,6 +100,14 @@ npm run build  # 포트폴리오 목록/상세 페이지 (같은 seo.mjs 를 imp
 
 도메인을 바꾸려면 `seo.mjs` 의 `SITE_URL` 한 줄만 고치고 `npm run seo && npm run build`.
 
+### 주소 형식 — canonical 은 `.html` 없이
+
+**Cloudflare Pages 는 `/about.html` 요청을 `/about` 로 308 리디렉션한다**(확장자 자동 제거). 즉 실제로 200 을 내는 주소는 확장자가 없는 쪽이다. canonical·og:url·사이트맵이 `.html` 을 가리키면 "리디렉션되는 주소를 대표 주소라고 선언"하는 꼴이라 서치콘솔이 '리디렉션이 포함된 페이지' 로 잡는다.
+
+- **저장소 파일명과 사이트 내부 링크(`href="/about.html"`)는 `.html` 그대로 둔다** — 로컬 미리보기(`python3 -m http.server`)가 확장자 없는 주소를 서빙하지 못하기 때문. 내부 링크는 308 을 한 번 타지만 사용자·크롤러 모두 정상이다
+- **대외적으로 노출되는 주소(canonical, og:url, sitemap, BreadcrumbList)만** `seo.mjs` 의 `canonicalPath()` 로 확장자를 떼서 쓴다
+- 테스트가 사이트맵에 `.html` 로 끝나는 URL 이 하나라도 있으면 실패시킨다
+
 ### 구조화 데이터 (JSON-LD)
 
 - **홈(`/`)** — `HomeAndConstructionBusiness` + `ProfessionalService` (상호·대표·사업자번호·주소·전화·영업시간·시공지역·SNS·서비스 3종) + `WebSite`. 테스트가 **JSON-LD 의 전화번호/사업자번호가 푸터에 보이는 값과 같은지** 대조한다 — 둘이 어긋나면 검색엔진이 신뢰도를 깎는다
