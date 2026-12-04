@@ -23,6 +23,19 @@ export const SITE_VERIFICATION = {
   naver: '',
 };
 
+// Cloudflare Pages 는 `/about.html` 요청을 `/about` 로 308 리디렉션한다(확장자 제거).
+// 즉 실제로 200 을 내는 주소는 확장자가 없는 쪽이다. canonical·og:url·사이트맵이
+// `.html` 을 가리키면 "리디렉션되는 주소를 대표 주소라고 선언"하는 꼴이 되어
+// 서치콘솔이 '리디렉션이 포함된 페이지' 로 잡는다.
+//
+// 반면 저장소의 파일명과 사이트 내부 링크는 `.html` 그대로 둔다 — 로컬 미리보기
+// (`python3 -m http.server`)는 확장자 없는 주소를 서빙하지 못하기 때문. 내부 링크는
+// 308 을 한 번 타지만 사용자·크롤러 모두 정상 동작한다.
+export function canonicalPath(filePath) {
+  if (filePath === '/index.html') return '/';
+  return filePath.replace(/\.html$/, '');
+}
+
 export const OG_IMAGE = `${SITE_URL}/images/og-image.jpg`;
 export const LOGO_URL = `${SITE_URL}/images/logo/logo-dark.png`;
 
@@ -233,7 +246,7 @@ export function breadcrumbJsonLd(trail) {
       '@type': 'ListItem',
       position: i + 1,
       name: t.name,
-      item: SITE_URL + t.path,
+      item: SITE_URL + canonicalPath(t.path),
     })),
   });
 }
@@ -242,7 +255,7 @@ export function faqJsonLd() {
   return jsonLd({
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    '@id': `${SITE_URL}/faq.html#faq`,
+    '@id': `${SITE_URL}/faq#faq`,
     mainEntity: FAQ.map((f) => ({
       '@type': 'Question',
       name: f.q,
@@ -261,7 +274,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
  * build-seo.mjs(정적 페이지)와 build-pages.mjs(포트폴리오)가 공유한다.
  */
 export function seoBlock({ path, title, description, image = OG_IMAGE, imageAlt, ogType = 'website', jsonld = [], breadcrumb, verification = false }) {
-  const canonical = SITE_URL + path;
+  const canonical = SITE_URL + canonicalPath(path);
   const parts = [
     `  <title>${esc(title)}</title>`,
     `  <meta name="description" content="${esc(description)}" />`,
