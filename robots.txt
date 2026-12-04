@@ -1,0 +1,72 @@
+# 인라이븐스페이스 — https://enlivenspace.com
+# 자동 생성: scripts/build-seo.mjs (npm run seo). 직접 수정하지 마세요.
+#
+# 색인을 막아야 하는 페이지는 여기서 Disallow 하지 않는다.
+# Disallow 를 쓰면 크롤러가 페이지를 읽지 못해 <meta name="robots" content="noindex">
+# 를 보지 못하고, robots.txt 자체가 그 주소를 광고하는 꼴이 된다.
+# 색인 차단은 해당 페이지의 noindex 메타 태그가 담당한다.
+
+User-agent: *
+Allow: /
+
+# ChatGPT 검색 색인
+User-agent: OAI-SearchBot
+Allow: /
+
+# ChatGPT 사용자가 링크를 열 때
+User-agent: ChatGPT-User
+Allow: /
+
+# OpenAI 크롤러
+User-agent: GPTBot
+Allow: /
+
+# Perplexity 색인
+User-agent: PerplexityBot
+Allow: /
+
+# Perplexity 사용자 요청
+User-agent: Perplexity-User
+Allow: /
+
+# Anthropic 크롤러
+User-agent: ClaudeBot
+Allow: /
+
+# Claude 사용자 요청
+User-agent: Claude-User
+Allow: /
+
+# Claude 검색 색인
+User-agent: Claude-SearchBot
+Allow: /
+
+# Gemini / AI 개요
+User-agent: Google-Extended
+Allow: /
+
+# Siri / Spotlight
+User-agent: Applebot
+Allow: /
+
+# Apple Intelligence
+User-agent: Applebot-Extended
+Allow: /
+
+# Bing / Copilot
+User-agent: Bingbot
+Allow: /
+
+# 네이버 검색
+User-agent: Yeti
+Allow: /
+
+# 다음 검색
+User-agent: Daum
+Allow: /
+
+# 구글 검색
+User-agent: Googlebot
+Allow: /
+
+Sitemap: https://enlivenspace.com/sitemap.xml

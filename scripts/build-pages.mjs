@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROJECTS, projDirById } from './projects-data.mjs';
+import { SITE_URL, PAGE_SEO, SEO_START, SEO_END, seoBlock } from './seo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -21,6 +22,7 @@ const HEADER = `
         <a href="/about.html">인라이븐스페이스</a>
         <a href="/story.html">공간이야기</a>
         <a href="/process.html">진행방식</a>
+        <a href="/faq.html">자주 묻는 질문</a>
         <a href="/project/">포트폴리오</a>
         <a href="/reviews.html">후기</a>
       </nav>
@@ -36,6 +38,7 @@ const HEADER = `
     <a href="/about.html">인라이븐스페이스</a>
     <a href="/story.html">공간이야기</a>
     <a href="/process.html">진행방식</a>
+    <a href="/faq.html">자주 묻는 질문</a>
     <a href="/project/">포트폴리오</a>
     <a href="/reviews.html">후기</a>
     <a href="/secret/" class="mobile-menu-secret" aria-label="비공개 포트폴리오">Secret</a>
@@ -63,6 +66,7 @@ const FOOTER = `
             <ul class="footer-col-list">
               <li><a href="https://tally.so/r/J9eROr" target="_blank" rel="noopener noreferrer" data-action="consult">상담 문의</a></li>
               <li><a href="/reviews.html">서비스 후기</a></li>
+              <li><a href="/faq.html">자주 묻는 질문</a></li>
             </ul>
             <div class="footer-sns" aria-label="SNS 연결">
               <a href="http://pf.kakao.com/_eSTPG/chat" target="_blank" rel="noopener noreferrer" aria-label="카카오톡 채널"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.86 1.88 5.36 4.7 6.78l-.95 3.48c-.08.3.25.55.5.38l4.18-2.78c.51.05 1.04.08 1.57.08 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg></a>
@@ -141,6 +145,42 @@ async function readManifest(id) {
 // 상세 스펙 첫 칸의 라벨. 상업공간은 apartment 필드에 공간 유형(애견호텔 등)이 들어간다.
 const TYPE_LABELS = { house: '단독주택', commercial: '상업공간', apartment: '아파트' };
 const typeLabel = (project) => TYPE_LABELS[project.type] || '아파트';
+
+// ---- SEO ------------------------------------------------------------------
+// 포트폴리오 페이지의 <head> SEO 블록. 값의 단일 출처는 scripts/seo.mjs.
+
+// '14평 (약 46㎡)' → '14평' — 제목이 길어지지 않게 괄호 설명은 뗀다
+const shortPyeong = (p) => String(p).replace(/\s*\(.*\)\s*$/, '').trim();
+// '성남시 분당구 판교동' → '성남시 분당구' / '경기도 하남시 감일백제로…' → '경기도 하남시'
+const shortAddress = (a) => String(a).split(/[,\s]+/).slice(0, 2).join(' ');
+
+function projectSeoBlock(project, manifest) {
+  const cover = projectCover(project, manifest);
+  const image = cover ? SITE_URL + projectAssetUrl(project.id, cover.name) : undefined;
+  const py = shortPyeong(project.pyeong);
+  const description = `${shortAddress(project.address)} ${project.apartment} ${py} 인테리어 시공 사례 — `
+    + `${project.subtitle}. 공사 기간 ${project.period}, ${project.completedAt} 완공. ${project.keywords}.`;
+  return seoBlock({
+    path: `/project/${project.slug}.html`,
+    title: `${project.title} ${py} 인테리어 | 인라이븐스페이스 포트폴리오`,
+    description,
+    image,
+    imageAlt: `${project.title} ${py} ${typeLabel(project)} 인테리어 시공 사진`,
+    ogType: 'article',
+    breadcrumb: [
+      { name: '홈', path: '/' },
+      { name: '포트폴리오', path: '/project/' },
+      { name: `${project.title} ${py}`, path: `/project/${project.slug}.html` },
+    ],
+  });
+}
+
+const PORTFOLIO_SEO_BLOCK = seoBlock({
+  path: '/project/',
+  title: PAGE_SEO['/project/'].title,
+  description: PAGE_SEO['/project/'].description,
+  breadcrumb: [{ name: '홈', path: '/' }, { name: '포트폴리오', path: '/project/' }],
+});
 
 function findFile(variants, suffix) {
   return variants.find((v) => v.name.endsWith(suffix === '' ? '.webp' : `${suffix}.webp`) && !/-(1200|600)\.webp$/.test(v.name) === (suffix === '')) || variants[0];
@@ -327,9 +367,11 @@ function buildDetailHTML(project, manifest) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>${project.title} 인테리어 | Enliven Space 포트폴리오</title>
-  <meta name="description" content="${project.title} ${project.pyeong} 인테리어 프로젝트 — Enliven Space" />
-  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no" />
+
+${SEO_START}
+${projectSeoBlock(project, manifest)}
+${SEO_END}
+
 ${TW_CONFIG}
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.png" />
@@ -640,8 +682,9 @@ function coverOrder(project) {
     : keys;
 }
 
-function projectCard(project, manifest) {
-  // Pick cover: 1) manifest 의 'card-cover' 섹션 override → 2) living 의 after-hero → 3) 첫 regular
+// Pick cover: 1) manifest 의 'card-cover' 섹션 override → 2) coverSection 의 after-hero → 3) 첫 regular
+// 목록 카드 썸네일과 상세 페이지 og:image 가 같은 컷을 쓰도록 분리해 둔다.
+function projectCover(project, manifest) {
   const order = coverOrder(project);
   let cover;
   const cardOverride = manifest.sections['card-cover'];
@@ -668,6 +711,11 @@ function projectCard(project, manifest) {
       if (reg) { cover = pick(reg.variants, '-1200') || pick(reg.variants, ''); break; }
     }
   }
+  return cover;
+}
+
+function projectCard(project, manifest) {
+  const cover = projectCover(project, manifest);
   const src1200 = projectAssetUrl(project.id, cover.name);
   const src600 = projectAssetUrl(project.id, cover.name.replace(/-1200\.webp$/, '-600.webp'));
 
@@ -703,9 +751,11 @@ function buildPortfolioIndex(projectsWithManifests) {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
-  <title>포트폴리오 | Enliven Space</title>
-  <meta name="description" content="인라이븐스페이스의 시공 포트폴리오를 만나보세요." />
-  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no, url=no" />
+
+${SEO_START}
+${PORTFOLIO_SEO_BLOCK}
+${SEO_END}
+
 ${TW_CONFIG}
   <link rel="stylesheet" href="/css/style.css" />
   <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.png" />

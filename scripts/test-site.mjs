@@ -14,6 +14,7 @@ import fs from 'node:fs/promises';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SITE_URL, PAGE_SEO, FAQ, BUSINESS, SITE_VERIFICATION } from './seo.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -72,6 +73,7 @@ const PAGES = [
   '/about.html',
   '/story.html',
   '/process.html',
+  '/faq.html',
   '/reviews.html',
   '/project/',
   '/project/1.html',
@@ -314,6 +316,225 @@ function checkSecretPageHtml(report, page, html) {
   );
 }
 
+
+// ---- SEO invariants --------------------------------------------------------
+// 값의 단일 출처는 scripts/seo.mjs. 여기서는 "그 값이 실제 HTML 에 박혔는가" 만 본다.
+// (검색엔진/AI 크롤러가 보는 것은 생성 스크립트가 아니라 배포된 HTML 이므로)
+
+function jsonLdBlocks(report, tag, html) {
+  const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+  const parsed = [];
+  for (const [i, m] of blocks.entries()) {
+    try {
+      parsed.push(JSON.parse(m[1]));
+      report.pass(`${tag} JSON-LD #${i + 1} parses`);
+    } catch (e) {
+      report.fail(`${tag} JSON-LD #${i + 1} parses`, String(e));
+    }
+  }
+  return parsed;
+}
+
+// 한 JSON-LD 문서(@graph 포함) 안에서 해당 @type 을 가진 노드를 찾는다
+function findType(docs, type) {
+  const walk = (node) => {
+    if (Array.isArray(node)) return node.flatMap(walk);
+    if (node && typeof node === 'object') {
+      const t = node['@type'];
+      const hit = Array.isArray(t) ? t.includes(type) : t === type;
+      return [...(hit ? [node] : []), ...Object.values(node).flatMap(walk)];
+    }
+    return [];
+  };
+  return walk(docs);
+}
+
+function checkSeo(report, page, html) {
+  const tag = `[${page}]`;
+  const expected = SITE_URL + page;
+
+  // 생성 블록 마커 — 손으로 고친 흔적이 남아 다음 빌드에 날아가는 사고 방지
+  report.ok(
+    (html.match(/<!-- SEO:START/g) || []).length === 1 && (html.match(/<!-- SEO:END -->/g) || []).length === 1,
+    `${tag} has exactly one generated SEO block`,
+    'SEO 블록은 scripts/seo.mjs 가 단일 출처 — 직접 편집 금지',
+  );
+
+  // canonical — 두 도메인(enlivenspace.com / enlivespace.com)이 같은 사이트를 서빙하므로
+  // canonical 이 없으면 중복 콘텐츠로 색인된다.
+  const canonicals = [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map((m) => m[1]);
+  report.ok(canonicals.length === 1, `${tag} exactly one canonical link`, `got ${canonicals.length}`);
+  report.ok(canonicals[0] === expected, `${tag} canonical → ${expected}`, `got: ${canonicals[0]}`);
+
+  // og:url 은 canonical 과 같아야 한다 (다르면 SNS 공유본이 다른 URL 로 샌다)
+  const ogUrl = html.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
+  report.ok(ogUrl === expected, `${tag} og:url matches canonical`, `got: ${ogUrl}`);
+
+  // 공개 페이지는 색인돼야 한다
+  const robots = html.match(/<meta name="robots" content="([^"]+)"/)?.[1] || '';
+  report.ok(/\bindex\b/.test(robots) && !/noindex/.test(robots),
+    `${tag} robots meta allows indexing`, `got: ${robots}`);
+
+  // title / description — AI 검색과 SERP 가 그대로 인용하는 두 줄
+  const title = html.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '';
+  const desc = html.match(/<meta name="description" content="([^"]*)"/)?.[1] || '';
+  report.ok(title.length >= 10 && title.length <= 70, `${tag} title length sane (${title.length})`, title);
+  report.ok(desc.length >= 50 && desc.length <= 200, `${tag} description length sane (${desc.length})`, desc);
+  report.ok(/인라이븐스페이스/.test(title), `${tag} title carries the brand name`, title);
+
+  // seo.mjs 에 선언한 값과 실제 HTML 이 어긋나지 않는지 (정적 페이지만)
+  const declared = PAGE_SEO[page];
+  if (declared) {
+    report.ok(title === declared.title, `${tag} title matches PAGE_SEO`, `got: ${title}`);
+    report.ok(desc === declared.description, `${tag} description matches PAGE_SEO`, `got: ${desc}`);
+  }
+
+  // OG / Twitter 카드 (카카오톡·슬랙·X 공유 미리보기)
+  for (const [re, label] of [
+    [/<meta property="og:type" content="\w+"/, 'og:type'],
+    [/<meta property="og:title" content="[^"]+"/, 'og:title'],
+    [/<meta property="og:description" content="[^"]+"/, 'og:description'],
+    [/<meta property="og:image" content="https:\/\/[^"]+"/, 'og:image (절대 URL)'],
+    [/<meta property="og:locale" content="ko_KR"/, 'og:locale'],
+    [/<meta name="twitter:card" content="summary_large_image"/, 'twitter:card'],
+  ]) {
+    report.ok(re.test(html), `${tag} head includes ${label}`, `missing ${label}`);
+  }
+
+  // 구조화 데이터
+  const docs = jsonLdBlocks(report, tag, html);
+  report.ok(docs.length >= 1, `${tag} has at least one JSON-LD block`, '구조화 데이터 없음');
+
+  if (page === '/') {
+    const biz = findType(docs, 'HomeAndConstructionBusiness');
+    report.ok(biz.length === 1, `${tag} declares one LocalBusiness node`, `got ${biz.length}`);
+    if (biz[0]) {
+      const b = biz[0];
+      report.ok(b.telephone === BUSINESS.telephone, `${tag} LocalBusiness telephone matches seo.mjs`, `got: ${b.telephone}`);
+      report.ok(b.email === BUSINESS.email, `${tag} LocalBusiness email matches seo.mjs`, `got: ${b.email}`);
+      report.ok(b.taxID === BUSINESS.taxID, `${tag} LocalBusiness taxID = 사업자등록번호`, `got: ${b.taxID}`);
+      report.ok(b.address?.addressLocality === BUSINESS.addressLocality,
+        `${tag} LocalBusiness address.addressLocality`, `got: ${b.address?.addressLocality}`);
+      report.ok(Array.isArray(b.sameAs) && b.sameAs.length === BUSINESS.sameAs.length,
+        `${tag} LocalBusiness sameAs lists every SNS channel`, `got: ${JSON.stringify(b.sameAs)}`);
+      // 구조화 데이터의 전화/사업자번호는 푸터에 보이는 값과 같아야 한다
+      report.ok(html.includes(BUSINESS.telephoneDisplay),
+        `${tag} 푸터 전화번호가 JSON-LD 와 같은 번호`, BUSINESS.telephoneDisplay);
+      report.ok(html.includes(BUSINESS.taxID),
+        `${tag} 푸터 사업자등록번호가 JSON-LD 와 같은 번호`, BUSINESS.taxID);
+    }
+    report.ok(findType(docs, 'WebSite').length === 1, `${tag} declares a WebSite node`);
+
+    // 서치콘솔 소유권 확인 코드 — seo.mjs 에 넣으면 홈페이지에 실제로 박혀야 한다
+    for (const [key, meta] of [['google', 'google-site-verification'], ['naver', 'naver-site-verification']]) {
+      if (!SITE_VERIFICATION[key]) continue;
+      report.ok(
+        html.includes(`<meta name="${meta}" content="${SITE_VERIFICATION[key]}" />`),
+        `${tag} ${meta} 태그가 홈페이지에 있음`,
+        `seo.mjs 의 SITE_VERIFICATION.${key} 값이 반영되지 않음`,
+      );
+    }
+  } else {
+    const crumbs = findType(docs, 'BreadcrumbList');
+    report.ok(crumbs.length === 1, `${tag} declares a BreadcrumbList`, `got ${crumbs.length}`);
+  }
+
+  // 사이트 전체에서 /faq.html 로 가는 길이 열려 있어야 색인된다
+  report.ok(/<nav class="site-nav"[\s\S]*?<a href="\/faq\.html">자주 묻는 질문<\/a>[\s\S]*?<\/nav>/.test(html),
+    `${tag} site-nav links to /faq.html`, '상단 네비에 FAQ 링크 없음');
+  report.ok(/<li><a href="\/faq\.html">자주 묻는 질문<\/a><\/li>/.test(html),
+    `${tag} footer '안내' column links to /faq.html`, '푸터에 FAQ 링크 없음');
+}
+
+// FAQ 페이지 — 화면에 보이는 문답과 FAQPage 구조화 데이터가 같은 원문이어야 한다.
+// (구조화 데이터에만 있고 본문에 없는 FAQ 는 구글이 스팸으로 본다)
+function checkFaqPage(report, html) {
+  const tag = '[/faq.html]';
+  const docs = jsonLdBlocks(report, tag, html);
+  const faq = findType(docs, 'FAQPage')[0];
+  report.ok(!!faq, `${tag} declares FAQPage JSON-LD`, 'FAQPage 구조화 데이터 없음');
+  if (!faq) return;
+
+  report.ok(faq.mainEntity.length === FAQ.length,
+    `${tag} FAQPage has ${FAQ.length} questions`, `got ${faq.mainEntity.length}`);
+
+  const details = (html.match(/<details class="faq-item"/g) || []).length;
+  report.ok(details === FAQ.length,
+    `${tag} body renders ${FAQ.length} <details> items`, `got ${details}`);
+
+  for (const f of FAQ) {
+    // 접혀 있어도 DOM 에 있어야 크롤러가 읽는다 → 본문 HTML 안에 문답이 그대로 존재
+    report.ok(html.includes(f.q), `${tag} body contains question: ${f.q.slice(0, 20)}…`, f.q);
+    report.ok(html.includes(f.a), `${tag} body contains its answer verbatim`, f.q);
+  }
+
+  // 업체 정보가 이미지가 아닌 HTML 텍스트로 있어야 한다 (AI 검색이 읽는 형태)
+  for (const needle of [BUSINESS.taxID, BUSINESS.telephoneDisplay, BUSINESS.email, '경기도 용인시 수지구', '김효진']) {
+    report.ok(html.includes(needle), `${tag} 업체 정보 HTML 텍스트 포함: ${needle}`, needle);
+  }
+}
+
+
+// 404 페이지 — Cloudflare Pages 는 404.html 이 없으면 없는 경로에도 index.html 을
+// HTTP 200 으로 돌려준다(soft 404). 그러면 존재하지 않는 수많은 주소가 홈 내용으로
+// 중복 색인되고, /robots.txt 같은 파일 요청에도 HTML 이 나간다.
+async function check404Page(report, base) {
+  const r = await fetch(base + '/404.html');
+  report.ok(r.ok, `404.html exists (HTTP ${r.status})`,
+    'Cloudflare Pages 가 soft 404 를 내지 않으려면 404.html 이 있어야 한다');
+  if (!r.ok) return;
+  const html = await r.text();
+
+  report.ok(/<meta name="robots" content="[^"]*noindex[^"]*"/.test(html),
+    '404.html declares robots noindex', '404 페이지가 색인되면 안 된다');
+  report.ok(!/rel="canonical"/.test(html),
+    '404.html has no canonical link', '존재하지 않는 주소에 canonical 을 달면 안 된다');
+  report.ok(!/<!-- SEO:START/.test(html),
+    '404.html is not a generated SEO page', '404 는 build-seo.mjs 대상이 아니다');
+  report.ok(/<a href="\/"[^>]*>홈<\/a>/.test(html) && /href="\/project\/"/.test(html),
+    '404.html links back into the site', '막다른 길이 되지 않게 주요 페이지 링크가 있어야 한다');
+  checkPageHtml(report, '/404.html', html);
+}
+
+// robots.txt / sitemap.xml
+async function checkCrawlFiles(report, base) {
+  const robotsRes = await fetch(base + '/robots.txt');
+  report.ok(robotsRes.ok, `robots.txt reachable (HTTP ${robotsRes.status})`);
+  const robots = robotsRes.ok ? await robotsRes.text() : '';
+
+  report.ok(robots.includes(`Sitemap: ${SITE_URL}/sitemap.xml`),
+    'robots.txt declares the sitemap', '사이트맵 줄이 없으면 크롤러가 목록을 못 찾는다');
+  report.ok(/User-agent: \*\s*\nAllow: \//.test(robots),
+    'robots.txt allows all crawlers by default');
+  for (const bot of ['OAI-SearchBot', 'GPTBot', 'ChatGPT-User', 'PerplexityBot', 'ClaudeBot', 'Yeti', 'Googlebot']) {
+    report.ok(new RegExp(`User-agent: ${bot}\\s*\\nAllow: /`).test(robots),
+      `robots.txt explicitly allows ${bot}`, `${bot} 허용 줄 없음`);
+  }
+  report.ok(!/Disallow:\s*\/\S/.test(robots),
+    'robots.txt blocks no path', '비공개 페이지는 Disallow 가 아니라 noindex 로 막는다 (CLAUDE.md 참고)');
+  report.ok(!/secret/i.test(robots),
+    'robots.txt does not mention /secret/', 'robots.txt 가 비공개 주소를 광고하면 안 된다');
+
+  const smRes = await fetch(base + '/sitemap.xml');
+  report.ok(smRes.ok, `sitemap.xml reachable (HTTP ${smRes.status})`);
+  const sitemap = smRes.ok ? await smRes.text() : '';
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+
+  for (const page of PAGES) {
+    report.ok(locs.includes(SITE_URL + page), `sitemap lists ${page}`, `${SITE_URL + page} 누락`);
+  }
+  report.ok(locs.length === PAGES.length,
+    `sitemap lists exactly the ${PAGES.length} public pages`, `got ${locs.length}: ${JSON.stringify(locs)}`);
+  report.ok(!locs.some((l) => l.includes('/secret/')),
+    'sitemap excludes /secret/', '비공개 페이지를 사이트맵에 넣지 말 것');
+  report.ok(!locs.some((l) => l.includes('404')),
+    'sitemap excludes 404.html', '404 페이지를 사이트맵에 넣지 말 것');
+  report.ok(locs.every((l) => l.startsWith(SITE_URL)),
+    'every sitemap URL uses the canonical domain', JSON.stringify(locs.filter((l) => !l.startsWith(SITE_URL))));
+  report.ok([...sitemap.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].every((m) => /^\d{4}-\d{2}-\d{2}$/.test(m[1])),
+    'every sitemap lastmod is a valid date');
+}
+
 // Asset existence
 async function checkAsset(report, base, urlPath, name = urlPath) {
   const r = await fetch(base + urlPath);
@@ -345,9 +566,15 @@ async function main() {
       }
       const html = await r.text();
       checkPageHtml(report, page, html);
-
       checkSecretEntryLink(report, page, html);
+      checkSeo(report, page, html);
+      if (page === '/faq.html') checkFaqPage(report, html);
     }
+
+    // ---- robots.txt / sitemap.xml ----
+    report.section('크롤러 진입 파일 (robots.txt / sitemap.xml / 404)');
+    await checkCrawlFiles(report, base);
+    await check404Page(report, base);
 
     // ---- Secret (link + password only) pages ----
     for (const page of SECRET_PAGES) {
@@ -382,6 +609,9 @@ async function main() {
       '/images/favicon-512.png',
       '/images/site.webmanifest',
       '/js/secret-gate.js',
+      '/robots.txt',
+      '/sitemap.xml',
+      '/images/og-image.jpg',
     ];
     for (const a of assets) await checkAsset(report, base, a);
 

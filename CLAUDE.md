@@ -12,11 +12,11 @@ npm run test
 
 내부적으로 `node scripts/test-site.mjs` 가 실행되며:
 1. 임시 정적 서버를 띄우고 (`python3 -m http.server`, 임의 포트)
-2. 모든 페이지(`/`, `/about.html`, `/story.html`, `/process.html`, `/reviews.html`, `/project/`, `/project/{1..6}.html`)를 fetch
-3. 페이지별 HTML invariant 검사 + 필수 자산 도달 가능성 + JS 핸들러 sanity 점검
+2. 모든 페이지(`/`, `/about.html`, `/story.html`, `/process.html`, `/faq.html`, `/reviews.html`, `/project/`, `/project/{1..7}.html`)를 fetch
+3. 페이지별 HTML invariant 검사 + SEO/구조화 데이터 검사 + robots.txt·sitemap.xml 검사 + 필수 자산 도달 가능성 + JS 핸들러 sanity 점검
 4. 단 한 건이라도 실패하면 exit 1
 
-머지 직전 마지막으로 한 번 더 실행해 **220+ 검사 모두 pass**를 확인한 뒤에만 `gh pr merge` 호출.
+머지 직전 마지막으로 한 번 더 실행해 **800+ 검사 모두 pass**를 확인한 뒤에만 `gh pr merge` 호출.
 
 ## 페이지 invariant (테스트가 강제하는 규칙)
 
@@ -35,6 +35,9 @@ npm run test
 - 프로젝트 상세 갤러리(`project/N.html`)는 **퍼즐형 masonry** — `<div id="gallery" class="masonry">` 안의 카드를 JS(`layoutMasonry`)가 "가장 짧은 열"에 절대좌표로 채워 내부 빈칸을 없앤다. 각 카드는 높이 계산용 `data-ar`(가로/세로비)를 갖고, hero(before/after)는 `data-span="2"`로 2칸 폭. **예전 고정 `grid-cols-3` + `row-span-2`로 되돌리지 말 것** — 카드 수가 안 맞으면 우하단에 빈칸이 생긴다. (`build-pages.mjs` 에서 생성, 테스트가 강제)
 - **비포/애프터(ba-card) 카드 비율은 after hero 원본 방향에 맞춘다** — `build-pages.mjs` 의 `renderGalleryCards` 가 manifest 의 `afterMain.vertical` 로 판정: **after 원본이 세로면 `aspect-[3/4]` + `data-ar="0.75"`**(사이트의 일반 세로 카드 규칙과 동일), 가로면 기존 와이드 배너 `aspect-[4/3] sm:aspect-[3/2]` + `data-ar="1.3333" data-ar-sm="1.5"`. 세로 사진을 가로로 강제 크롭하지 않기 위함이며, **before/after 의 실제 비율이 서로 달라도 한 카드 박스에 `object-cover` 로 담는다**(예: 신당동 거실 before 0.75 / after 0.667 → 박스는 0.75, after 위아래만 살짝 크롭). 새 세로 hero가 추가되면 `npm run build` 만으로 자동 적용됨(별도 분기 불필요).
 - 포트폴리오 목록(`/project/`) 카드의 `data-type` 은 **공백 구분 다중 타입** — 한 프로젝트가 여러 필터에 걸릴 수 있다(예: 이태원 단독주택 에어비앤비 → `data-type="house commercial"`). `scripts/projects-data.mjs` 의 `extraTypes: ['commercial']` 로 지정하고 `build-pages.mjs` 의 `cardTypes()` 가 조립하며, 목록 필터 JS는 `===` 가 아니라 `.split(' ')` 토큰 매칭을 쓴다. (`type` 자체는 상세 페이지 라벨/`_assets.json` 용 단일 값으로 유지)
+- 모든 페이지 `<head>` 의 `<!-- SEO:START --> … <!-- SEO:END -->` 블록은 **생성물** — 직접 고치면 다음 빌드에 날아간다. title/description/canonical/OG/JSON-LD 를 바꾸려면 `scripts/seo.mjs` 를 고치고 `npm run seo`(정적 페이지) 또는 `npm run build`(포트폴리오) 실행
+- 모든 공개 페이지에 `<link rel="canonical">` 이 **정확히 하나**, 값은 `https://enlivenspace.com` + 경로. `og:url` 도 같은 값
+- 상단 네비·푸터 '안내' 컬럼에 `/faq.html` 링크가 있어야 함 (FAQ 페이지가 사이트 전체에서 도달 가능해야 색인됨)
 - 모든 페이지 `<head>` 에는 파비콘 4종 세트가 있어야 함 — PNG 32 icon + apple-touch 180 + manifest 링크 + `theme-color`. 원본은 `images/logo/logo-light.png` (흰색 워드마크) 를 검정 배경에 10% 여백으로 레터박스한 것이며, `npm run favicons` 가 32/180/192/512 PNG 와 `site.webmanifest` 를 생성. (SVG favicon은 원본이 raster 라 의미가 없어 의도적으로 두지 않음 — 테스트가 잔존 참조를 잡아냄. `theme-color` 는 `#ffffff` — 사이트 헤더가 흰색이라 모바일 브라우저 상단 바와 톤 맞춤.)
 
 새 규칙이 필요해지면 `scripts/test-site.mjs` 의 `checkPageHtml` 함수에 추가하고 테스트로 강제할 것.
@@ -55,6 +58,7 @@ npm run optimize   # _staging/ → WebP 3사이즈(1920/1200/600) → images/pro
 npm run portfolio-hero # '4. 포트폴리오/포트폴리오 상단이미지.jpg' → images/portfolio-hero.webp (1920w)
 npm run build      # manifest 기반으로 project/1.html ~ project/6.html + project/index.html 재생성
 npm run favicons   # images/logo/logo-light.png 검정 배경 레터박스 → 32/180/192/512 PNG + site.webmanifest
+npm run seo        # 정적 페이지 <head> SEO 블록 주입 + robots.txt + sitemap.xml 생성
 npm run all        # stage → stage-site → optimize → portfolio-hero → build → favicons → test
 npm run test       # 마지막 검증
 
@@ -78,6 +82,70 @@ node scripts/stage-images.mjs --dry-run
 - **포트폴리오 목록(`/project/`) 상단 hero 배너**는 프로젝트 사진과 별개의 전용 와이드 컷이다 — 원본 `4. 포트폴리오/포트폴리오 상단이미지.jpg`(판교원9단지, ≈2.71:1) 를 `npm run portfolio-hero` 가 `images/portfolio-hero.webp`(1920w) 로 변환하고, `build-pages.mjs` 의 `PORTFOLIO_HERO_SRC` 가 이 고정 경로를 참조한다. 배너를 바꾸려면 원본 파일을 교체 후 `npm run portfolio-hero && npm run build`. (원본은 .gitignore 대상 → 커밋되는 산출물은 webp 1장. 원본이 없으면 스크립트는 경고만 남기고 기존 webp 유지)
 - **페이지별 사용 이미지 정리(`npm run stage-site`)**: 포트폴리오 외 페이지(메인/인라이븐스페이스/공간이야기/진행방식/후기)가 **실제 참조하는** 이미지를 `scripts/stage-site-images.mjs` 가 HTML 파싱(`<img src>`/`srcset`)으로 모아 `_staging/_사이트페이지/<페이지>/[카테고리]/` 로 복사한다(참고·핸드오프용, 빌드에 영향 없음). 메인은 `hero` / `포트폴리오-썸네일` / `후기배너`, 진행방식은 `hero` / `상세컷` / `서비스소개` 로 하위 분류. 공통 로고는 `_staging/_공통(로고)/` 한 곳에. 카테고리 분류는 소스 경로 기준(`CATEGORY_RULES`). 파비콘은 제외. (페이지가 같은 이미지를 쓰면 각 폴더에 중복 복사 — "실제 쓰인 것" 기준)
 - `_staging/` 은 빌드 산출물 — 언제든 삭제 가능, `npm run stage`/`stage-site` 가 새로 생성. `stage` 는 이제 `_staging/` 전체를 지우지 않고 **프로젝트 폴더만 개별로 새로** 만든다(`_사이트페이지`·`_공통(로고)` 와 공존하도록). 사이트페이지 폴더는 `stage-site` 가 따로 관리.
+
+## SEO / AI 검색 최적화
+
+ChatGPT·Perplexity·구글·네이버가 회사 정보를 정확히 읽어가도록 하는 설정. **값의 단일 출처는 `scripts/seo.mjs` 하나**이고, HTML·robots.txt·sitemap.xml 은 전부 거기서 생성된다.
+
+```bash
+npm run seo    # 정적 페이지 <head> SEO 블록 + robots.txt + sitemap.xml
+npm run build  # 포트폴리오 목록/상세 페이지 (같은 seo.mjs 를 import)
+```
+
+### 대표 도메인
+
+`https://enlivenspace.com` (= `SITE_URL`). `enlivespace.com` 과 `enlivespace.pages.dev` 도 같은 Pages 프로젝트를 서빙하므로 **canonical 이 없으면 중복 콘텐츠로 색인된다**. 모든 페이지에 canonical + og:url 이 대표 도메인으로 박히고, 테스트가 이를 강제한다.
+
+> 코드로 할 수 있는 건 canonical 까지다. **301 리디렉션은 Cloudflare 대시보드**(Rules → Redirect Rules)에서 `enlivespace.com/*` → `https://enlivenspace.com/$1` 로 걸어야 완결된다. Pages 의 `_redirects` 는 호스트 기준 매칭을 지원하지 않는다.
+
+도메인을 바꾸려면 `seo.mjs` 의 `SITE_URL` 한 줄만 고치고 `npm run seo && npm run build`.
+
+### 구조화 데이터 (JSON-LD)
+
+- **홈(`/`)** — `HomeAndConstructionBusiness` + `ProfessionalService` (상호·대표·사업자번호·주소·전화·영업시간·시공지역·SNS·서비스 3종) + `WebSite`. 테스트가 **JSON-LD 의 전화번호/사업자번호가 푸터에 보이는 값과 같은지** 대조한다 — 둘이 어긋나면 검색엔진이 신뢰도를 깎는다
+- **`/faq.html`** — `FAQPage`. 본문 `<details>` 아코디언과 **같은 원문**(`seo.mjs` 의 `FAQ` 배열)에서 생성되므로 어긋날 수 없다. 구조화 데이터에만 있고 본문에 없는 FAQ 는 구글이 스팸으로 본다
+- **나머지 전 페이지** — `BreadcrumbList`
+- **후기 페이지에 `AggregateRating`/`Review` 를 넣지 않는다** — 실제 별점 데이터가 없는데 평점을 쓰면 구조화 데이터 스팸(수동 조치 대상)이다. 별점 수집 체계가 생기면 그때 추가할 것
+
+### FAQ 페이지 (`/faq.html`)
+
+- 질문/답변 원문은 `scripts/seo.mjs` 의 `FAQ` 배열이 단일 출처. 본문과 JSON-LD 를 `npm run seo` 가 동시에 찍어낸다
+- `<details>` 기반이라 **JS 없이 동작하고 접혀 있어도 답변이 DOM 에 그대로** 있다 (크롤러가 전부 읽음)
+- 페이지 하단 '업체 정보'는 상호·대표·사업자번호·주소·전화·이메일·영업시간·시공지역을 **이미지가 아닌 HTML 텍스트**(`<dl>`)로 노출 — AI 검색이 인용하는 형태
+- `confirm: true` 가 달린 항목은 사이트 기존 콘텐츠에서 추론한 답변 → 대표님 확인 후 플래그를 떼는 것
+
+### robots.txt
+
+`npm run seo` 가 생성한다(직접 편집 금지). `User-agent: *  Allow: /` 에 더해 `OAI-SearchBot`·`GPTBot`·`ChatGPT-User`·`PerplexityBot`·`ClaudeBot`·`Google-Extended`·`Applebot`·`Yeti`(네이버)·`Daum` 등을 **명시적으로 허용**한다 — 기능상 `*` 로 충분하지만, "AI 크롤러가 막힌 것 아니냐"는 의심을 없애고 정책 변경 시 한 줄만 고치면 되기 때문.
+
+**어떤 경로도 `Disallow` 하지 않는다.** 비공개 포트폴리오 역시 robots.txt 가 아니라 각 페이지의 `noindex` 메타가 막는다(이유는 아래 '비공개 포트폴리오' 참고). 테스트가 `Disallow` 줄과 robots.txt 안의 'secret' 문자열을 둘 다 금지한다.
+
+### sitemap.xml
+
+`npm run seo` 가 생성(직접 편집 금지). 공개 페이지 14개 + `lastmod`(해당 파일의 마지막 커밋 날짜, git 기준). **사진 manifest 가 없어 아직 생성되지 않은 프로젝트는 자동으로 빠진다.** 비공개 페이지는 들어가지 않으며, 테스트가 사이트맵 URL 목록과 `PAGES` 배열이 정확히 일치하는지 확인한다.
+
+### 404 페이지
+
+**`404.html` 을 지우지 말 것.** Cloudflare Pages 는 404.html 이 없으면 존재하지 않는 경로에도 `index.html` 을 **HTTP 200** 으로 돌려준다(soft 404). 그러면 없는 주소 수백 개가 홈 내용으로 중복 색인되고, `/robots.txt` 같은 파일 요청에도 HTML 이 나간다(실제로 이 사이트가 그 상태였다).
+
+404.html 은 **생성 대상이 아니다** — `noindex, follow` 를 달고 canonical 은 넣지 않는다(존재하지 않는 주소이므로). 사이트맵에도 들어가지 않는다. 테스트가 셋 다 강제한다.
+
+### 서치콘솔 소유권 확인
+
+`seo.mjs` 의 `SITE_VERIFICATION` 에 코드만 넣으면 홈페이지 `<head>` 에 자동으로 들어간다. 비어 있으면 태그 자체가 생성되지 않는다.
+
+```js
+export const SITE_VERIFICATION = {
+  google: '',  // Search Console → 속성 추가 → HTML 태그 방식의 content 값
+  naver: '',   // 네이버 서치어드바이저 → 사이트 등록 → HTML 태그 방식의 content 값
+};
+```
+
+값을 넣은 뒤 `npm run seo && npm run test` → 배포 → 각 콘솔에서 '확인' 버튼 → 사이트맵 제출(`https://enlivenspace.com/sitemap.xml`).
+
+### 아직 사람 손이 필요한 것
+
+코드 밖의 작업은 `SEO_요청사항.md` 에 정리돼 있다 (서치콘솔/서치어드바이저 계정 등록, 도메인 301, 네이버 플레이스·구글 비즈니스 프로필, FAQ 답변 확정 등). 같은 내용을 대표님께 카톡으로 보낼 수 있게 일반 텍스트로 끊어 놓은 것이 `SEO_카톡전달용.md`.
 
 ## 비공개(secret) 포트폴리오
 
@@ -113,7 +181,10 @@ node scripts/stage-images.mjs --dry-run
 
 ```
 enlivespace/
-├── *.html              # 정적 페이지 (about, story, process, reviews, index)
+├── *.html              # 정적 페이지 (about, story, process, faq, reviews, index)
+├── 404.html            # Pages soft-404 방지 — 수동 관리, noindex, canonical 없음
+├── robots.txt          # 생성물 — npm run seo (AI 크롤러 명시 허용 + 사이트맵 선언)
+├── sitemap.xml         # 생성물 — npm run seo
 ├── project/            # 포트폴리오 (index.html + 1~6.html)
 ├── secret/             # 비공개 포트폴리오 (링크+비밀번호) — index.html + 1.html, 수동 관리
 ├── images/
@@ -128,6 +199,8 @@ enlivespace/
 ├── js/secret-gate.js   # 비공개 페이지 비밀번호 게이트 (SHA-256 비교, sessionStorage 기억)
 └── scripts/
     ├── projects-data.mjs    # 프로젝트 메타데이터 단일 출처 (folderSlug + projDirById 포함)
+    ├── seo.mjs              # SEO 단일 출처 — 도메인/업체정보/페이지 메타/FAQ/JSON-LD
+    ├── build-seo.mjs        # seo.mjs → 정적 페이지 <head> + robots.txt + sitemap.xml
     ├── stage-images.mjs     # 원본 폴더 → _staging/ 리네임 복사 (프로젝트별)
     ├── stage-site-images.mjs # 페이지별 실제 사용 이미지 → _staging/_사이트페이지/ 정리(참고용)
     ├── optimize-images.mjs  # sharp 기반 WebP 변환 (_staging/ → images/projects/)
@@ -145,6 +218,11 @@ enlivespace/
 - placeholder div(`.ph-img`)로 실제 콘텐츠 영역을 덮기 (실 사진 대체 시 반드시 `<img>` 또는 배경 이미지로 교체)
 - `data-action="consult"` 에 `href="#"` 남기기 (테스트에서 잡힘)
 - 메인 외 페이지에서 hero 텍스트 오버레이 `<div>` 에 `z-10` 빠뜨리기 (테스트에서 잡힘)
+- `<!-- SEO:START --> … <!-- SEO:END -->` 블록, `robots.txt`, `sitemap.xml` 을 손으로 고치기 (전부 생성물 — `scripts/seo.mjs` 를 고칠 것)
+- `robots.txt` 에 `Disallow:` 추가 (비공개 페이지는 noindex 로 막는다)
+- 실제 별점 데이터 없이 `AggregateRating` / `Review` 구조화 데이터 넣기 (구조화 데이터 스팸)
+- canonical 없이 새 페이지 추가 (두 도메인이 같은 사이트를 서빙 중이라 중복 색인됨)
+- `404.html` 삭제 (없으면 Pages 가 모든 없는 경로에 홈을 200 으로 내보낸다)
 - `git pr merge --no-verify` 또는 테스트 우회
 
 ## 배포
@@ -158,7 +236,7 @@ enlivespace/
 이 저장소(`JaesikYun-jax/EnliveSpace`)의 PR 생성·머지는 **repo owner 계정으로만** 가능하다. gh CLI 의 active 계정이 평소 `difflabs-dev`(collaborator 아님)라 PR 생성이 막힌다. 따라서 **사용자가 "배포"/"머지"/"PR 올려줘" 등을 요청하면 매번 재확인 없이** 아래 절차를 수행한다 — **배포 요청에는 이 계정 전환 절차 승인이 항상 포함된 것으로 간주**한다:
 
 ```bash
-# 1) 머지 직전 npm run test 로 225+ 검사 모두 pass 확인
+# 1) 머지 직전 npm run test 로 800+ 검사 모두 pass 확인
 npm run test
 # 2) repo owner 로 전환
 gh auth switch --user JaesikYun-jax
