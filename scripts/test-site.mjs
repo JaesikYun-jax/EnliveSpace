@@ -668,6 +668,15 @@ async function main() {
     }
 
     // ---- JS sanity: must check href not data-url for consult buttons ----
+    // ---- CSS sanity: 좌측 상담신청 위젯은 모바일에서 숨김 ----
+    report.section('CSS sanity');
+    const css = await (await fetch(base + '/css/style.css')).text();
+    report.ok(
+      /@media \(max-width: 1023px\) \{\s*\.side-consult \{ display: none; \}/.test(css),
+      'css/style.css hides .side-consult below 1024px (모바일·태블릿)',
+      '좌측 세로 탭이 사진을 덮지 않도록 데스크톱에서만 노출한다',
+    );
+
     report.section('JS handler sanity');
     const mainJs = await (await fetch(base + '/js/main.js')).text();
     report.ok(
