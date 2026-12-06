@@ -24,10 +24,9 @@ const COMMON = path.join(ROOT, '_staging', '_공통(로고)');
 // 네비 순서대로. dir = _사이트페이지/ 아래 페이지 폴더명.
 const PAGES = [
   { file: 'index.html', dir: '1.메인페이지' },
-  { file: 'about.html', dir: '2.인라이븐스페이스' },
-  { file: 'story.html', dir: '3.공간이야기' },
-  { file: 'process.html', dir: '4.진행방식' },
-  { file: 'reviews.html', dir: '5.후기' },
+  { file: 'about.html', dir: '2.인라이븐스페이스(공간이야기 포함)' },
+  { file: 'process.html', dir: '3.진행방식' },
+  { file: 'reviews.html', dir: '4.후기' },
 ];
 
 // 소스 경로 → 페이지 내부 하위 카테고리 폴더. 첫 매칭 사용, 매칭 없으면 페이지 폴더 직속.
@@ -38,6 +37,8 @@ const CATEGORY_RULES = [
   [/^\/images\/pages\/process\/services\//, '서비스소개'],
   [/^\/images\/pages\/process\/detail-/, '상세컷'],
   [/^\/images\/pages\/process\/hero/, 'hero'],
+  [/^\/images\/pages\/about\/hero/, 'hero'],
+  [/^\/images\/pages\/story\//, '공간이야기'],
 ];
 
 const isCommonLogo = (u) => /\/logo\//.test(u);

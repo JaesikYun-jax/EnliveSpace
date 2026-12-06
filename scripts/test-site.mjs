@@ -71,7 +71,6 @@ class Reporter {
 const PAGES = [
   '/',
   '/about.html',
-  '/story.html',
   '/process.html',
   '/faq.html',
   '/reviews.html',
@@ -183,6 +182,36 @@ function checkPageHtml(report, page, html) {
       `got: ${floatConsult[0]}`,
     );
   }
+
+  // 우측 하단 FAB 는 상담신청 단일 버튼 — 카카오 토글(2026-12 제거)이 되살아나면 실패
+  const fabBlock = html.match(/<div class="fab" id="fab"[\s\S]*?<\/div>/);
+  report.ok(!!fabBlock, `${tag} has floating 상담신청 FAB`);
+  if (fabBlock) {
+    report.ok(
+      !/fab-item--kakao|fab-main|fab-face/.test(fabBlock[0]),
+      `${tag} FAB has no kakao toggle (상담신청 단일 버튼)`,
+      '우측 하단 FAB 는 상담신청 하나만 — 카카오 위젯/토글 버튼 금지',
+    );
+    report.ok(
+      (fabBlock[0].match(/data-action="consult"/g) || []).length === 1,
+      `${tag} FAB holds exactly one consult link`,
+    );
+  }
+
+  // 좌측 고정 상담신청 위젯 — 전 페이지에 정확히 하나, Tally 링크
+  const sideConsult = [...html.matchAll(/<a class="side-consult"[^>]*>/g)];
+  report.ok(sideConsult.length === 1, `${tag} has exactly one 좌측 상담신청 위젯`,
+    `found ${sideConsult.length} <a class="side-consult">`);
+  if (sideConsult.length === 1) {
+    report.ok(sideConsult[0][0].includes(TALLY), `${tag} 좌측 상담신청 위젯 → Tally URL`,
+      `got: ${sideConsult[0][0]}`);
+    report.ok(/<span class="side-consult-label">상담신청<\/span>/.test(html),
+      `${tag} 좌측 위젯 label is 상담신청`);
+  }
+
+  // 공간이야기는 /about.html 로 통합됨 — 어떤 페이지에도 /story.html 링크가 남으면 안 됨
+  report.ok(!/href="\/story\.html"/.test(html), `${tag} no stale /story.html link`,
+    '공간이야기는 /about.html 의 #story 섹션으로 통합됨');
 
   // Favicon + web app icons — all pages must declare this set so browsers,
   // iOS Home Screen, and Android PWA all pick a high-quality icon.
