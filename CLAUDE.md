@@ -32,7 +32,7 @@ npm run test
 - hero 영역에 `text-white/80`, `text-white/90` 같은 반투명 흰색 금지 (실 사진 위 가독성 떨어짐)
 - 상담 신청 진입점은 **플로팅 2개 + 본문 CTA** — 둘 다 Tally URL 로 직접 링크
   - 우하단 원형 `.fab > .fab-item--consult` (베이지 배경 + 검정 글씨). **카카오 토글은 2026-12 제거** — `fab-main`/`fab-face`/`fab-item--kakao` 가 되살아나면 테스트가 실패한다. 카카오톡 채널은 푸터 SNS 아이콘에만 남는다
-  - 좌측 세로 탭 `.side-consult > .side-consult-label` (검정 `#171717` 배경 + 베이지 `#F2D679` 글씨, `writing-mode: vertical-rl`). 전 페이지에 정확히 하나
+  - 좌측 세로 탭 `.side-consult > .side-consult-label` (검정 `#171717` 배경 + 베이지 `#F2D679` 글씨, `writing-mode: vertical-rl`). 전 페이지에 정확히 하나. **1024px 미만에서는 `display: none`** — 모바일·태블릿에서 사진 위를 덮기 때문이며 기준은 햄버거 메뉴 분기와 동일(테스트가 CSS 를 직접 검사)
 - `js/main.js` 의 consult/kakao 클릭 핸들러는 **`href` 기준으로 placeholder 판정** (`data-url`이 아님 — 그 속성은 더 이상 사용 안 함)
 - 프로젝트 상세 갤러리(`project/N.html`)는 **퍼즐형 masonry** — `<div id="gallery" class="masonry">` 안의 카드를 JS(`layoutMasonry`)가 "가장 짧은 열"에 절대좌표로 채워 내부 빈칸을 없앤다. 각 카드는 높이 계산용 `data-ar`(가로/세로비)를 갖고, hero(before/after)는 `data-span="2"`로 2칸 폭. **예전 고정 `grid-cols-3` + `row-span-2`로 되돌리지 말 것** — 카드 수가 안 맞으면 우하단에 빈칸이 생긴다. (`build-pages.mjs` 에서 생성, 테스트가 강제)
 - **비포/애프터(ba-card) 카드 비율은 after hero 원본 방향에 맞춘다** — `build-pages.mjs` 의 `renderGalleryCards` 가 manifest 의 `afterMain.vertical` 로 판정: **after 원본이 세로면 `aspect-[3/4]` + `data-ar="0.75"`**(사이트의 일반 세로 카드 규칙과 동일), 가로면 기존 와이드 배너 `aspect-[4/3] sm:aspect-[3/2]` + `data-ar="1.3333" data-ar-sm="1.5"`. 세로 사진을 가로로 강제 크롭하지 않기 위함이며, **before/after 의 실제 비율이 서로 달라도 한 카드 박스에 `object-cover` 로 담는다**(예: 신당동 거실 before 0.75 / after 0.667 → 박스는 0.75, after 위아래만 살짝 크롭). 새 세로 hero가 추가되면 `npm run build` 만으로 자동 적용됨(별도 분기 불필요).

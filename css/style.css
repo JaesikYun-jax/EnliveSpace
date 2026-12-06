@@ -722,8 +722,13 @@ input:focus {
 
 @media (max-width: 480px) {
   .fab { width: 54px; height: 54px; }
-  .side-consult { padding: 14px 7px; }
-  .side-consult-label { font-size: 12px; letter-spacing: 0.04em; }
+}
+
+/* 모바일·태블릿에서는 좌측 세로 탭을 숨긴다 — 사진 위를 덮어 콘텐츠를 가리기 때문.
+   기준은 사이트의 모바일 분기(햄버거 메뉴가 뜨는 1024px)와 동일.
+   상담 진입점은 우하단 FAB + 본문 CTA 로 충분하다. (2026-12) */
+@media (max-width: 1023px) {
+  .side-consult { display: none; }
 }
 
 /* ---- Secret Portfolio Gate (비공개 포트폴리오 비밀번호 화면) ---- */
