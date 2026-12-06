@@ -98,10 +98,12 @@
   · 블로그 blog.naver.com/enlivenspace
 전부 n 이 있는 쪽이라 통일됩니다.
 
+설정은 이미 해뒀습니다. 지금 enlivespace.com 으로 들어오면
+enlivenspace.com 으로 자동으로 넘어갑니다.
+
 → enlivenspace.com 이 대표 주소 맞을까요?
-→ 맞으면 enlivespace.com 으로 들어온 사람을 자동으로 넘겨주는 설정을
-   해야 하는데, 홈페이지 서버(Cloudflare) 계정 접근이 필요합니다.
-   계정 정보 주시면 제가 하겠습니다. 5분 작업입니다.
+→ 혹시 n 없는 enlivespace.com 을 대표로 쓰셔야 한다면
+   방향만 반대로 뒤집으면 되니 말씀해 주세요.
 ```
 
 ---
@@ -246,9 +248,8 @@ AI는 홈페이지 하나만 보고 판단하지 않고
    → searchadvisor.naver.com 에서 동일하게
 
 3. 홈페이지 주소 확정
-   → enlivenspace.com 과 enlivespace.com 둘 다 열려서
-     검색 점수가 반으로 나뉩니다. enlivenspace.com 으로
-     통일하려는데 맞나요? (서버 계정 주시면 제가 설정)
+   → enlivenspace.com 으로 통일하고 설정까지 마쳤습니다.
+     대표 주소가 이게 맞는지만 확인해 주세요
 
 4. 자주 묻는 질문 중 3개 답변 확인 (시공지역 / 공사기간 / 비용)
    → 따로 보내드리겠습니다

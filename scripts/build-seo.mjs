@@ -22,8 +22,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // 정적 페이지 → 파일 경로 / 빵부스러기 / 추가 JSON-LD
 const STATIC_PAGES = [
   { url: '/',             file: 'index.html',    breadcrumb: null,                                           jsonld: [organizationJsonLd()] },
-  { url: '/about.html',   file: 'about.html',    breadcrumb: [{ name: '홈', path: '/' }, { name: '회사 소개', path: '/about.html' }] },
-  { url: '/story.html',   file: 'story.html',    breadcrumb: [{ name: '홈', path: '/' }, { name: '공간이야기', path: '/story.html' }] },
+  { url: '/about.html',   file: 'about.html',    breadcrumb: [{ name: '홈', path: '/' }, { name: '회사 소개 · 공간이야기', path: '/about.html' }] },
   { url: '/process.html', file: 'process.html',  breadcrumb: [{ name: '홈', path: '/' }, { name: '진행방식', path: '/process.html' }] },
   { url: '/faq.html',     file: 'faq.html',      breadcrumb: [{ name: '홈', path: '/' }, { name: '자주 묻는 질문', path: '/faq.html' }], jsonld: [faqJsonLd()] },
   { url: '/reviews.html', file: 'reviews.html',  breadcrumb: [{ name: '홈', path: '/' }, { name: '후기', path: '/reviews.html' }] },

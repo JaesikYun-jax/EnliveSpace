@@ -82,14 +82,9 @@ export const PAGE_SEO = {
       '경기 용인 수지의 인테리어 디자인 회사 인라이븐스페이스. 대표 디자이너가 상담·설계·시공·홈스타일링까지 1:1로 전담합니다. 판교·분당·용인·서울 아파트 리모델링 시공 사례와 무료 상담 안내.',
   },
   '/about.html': {
-    title: '회사 소개 | 인라이븐스페이스',
+    title: '회사 소개 · 공간이야기 | 대표 디자이너 김효진 | 인라이븐스페이스',
     description:
-      '공간 너머의 삶을 생각하는 인라이븐스페이스의 미션과 비전, 그리고 일하는 네 가지 원칙(Lifestyle First · Meaningful Change · Depth over Scale · True Partnership)을 소개합니다.',
-  },
-  '/story.html': {
-    title: '공간이야기 | 대표 디자이너 김효진 | 인라이븐스페이스',
-    description:
-      '“공간을 넘어, 삶의 방식을 설계합니다” — 인라이븐스페이스 대표 디자이너 김효진이 전하는 공간과 삶에 대한 이야기. 규모보다 깊이로 선택받는 공간 파트너가 되기까지의 생각을 담았습니다.',
+      '공간 너머의 삶을 생각하는 인라이븐스페이스의 미션과 비전, 일하는 네 가지 원칙(Lifestyle First · Meaningful Change · Depth over Scale · True Partnership), 그리고 대표 디자이너 김효진이 전하는 공간이야기를 한 페이지에 담았습니다.',
   },
   '/process.html': {
     title: '진행방식 | 인테리어 7단계 프로세스 | 인라이븐스페이스',

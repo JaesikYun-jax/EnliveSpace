@@ -30,13 +30,16 @@ npm run test
 - 상담 신청 버튼(`data-action="consult"`)은 항상 `https://tally.so/r/J9eROr` 로 연결. `href="#"` 금지
 - 메인을 제외한 페이지의 hero text 오버레이(`<div class="absolute inset-0 ... flex items-end">`)에는 반드시 `z-10` 포함 — 안 그러면 그라디언트가 텍스트를 덮어 흐려짐
 - hero 영역에 `text-white/80`, `text-white/90` 같은 반투명 흰색 금지 (실 사진 위 가독성 떨어짐)
-- 플로팅 `상담신청` 버튼은 Tally URL 로 직접 링크
+- 상담 신청 진입점은 **플로팅 2개 + 본문 CTA** — 둘 다 Tally URL 로 직접 링크
+  - 우하단 원형 `.fab > .fab-item--consult` (베이지 배경 + 검정 글씨). **카카오 토글은 2026-12 제거** — `fab-main`/`fab-face`/`fab-item--kakao` 가 되살아나면 테스트가 실패한다. 카카오톡 채널은 푸터 SNS 아이콘에만 남는다
+  - 좌측 세로 탭 `.side-consult > .side-consult-label` (검정 `#171717` 배경 + 베이지 `#F2D679` 글씨, `writing-mode: vertical-rl`). 전 페이지에 정확히 하나
 - `js/main.js` 의 consult/kakao 클릭 핸들러는 **`href` 기준으로 placeholder 판정** (`data-url`이 아님 — 그 속성은 더 이상 사용 안 함)
 - 프로젝트 상세 갤러리(`project/N.html`)는 **퍼즐형 masonry** — `<div id="gallery" class="masonry">` 안의 카드를 JS(`layoutMasonry`)가 "가장 짧은 열"에 절대좌표로 채워 내부 빈칸을 없앤다. 각 카드는 높이 계산용 `data-ar`(가로/세로비)를 갖고, hero(before/after)는 `data-span="2"`로 2칸 폭. **예전 고정 `grid-cols-3` + `row-span-2`로 되돌리지 말 것** — 카드 수가 안 맞으면 우하단에 빈칸이 생긴다. (`build-pages.mjs` 에서 생성, 테스트가 강제)
 - **비포/애프터(ba-card) 카드 비율은 after hero 원본 방향에 맞춘다** — `build-pages.mjs` 의 `renderGalleryCards` 가 manifest 의 `afterMain.vertical` 로 판정: **after 원본이 세로면 `aspect-[3/4]` + `data-ar="0.75"`**(사이트의 일반 세로 카드 규칙과 동일), 가로면 기존 와이드 배너 `aspect-[4/3] sm:aspect-[3/2]` + `data-ar="1.3333" data-ar-sm="1.5"`. 세로 사진을 가로로 강제 크롭하지 않기 위함이며, **before/after 의 실제 비율이 서로 달라도 한 카드 박스에 `object-cover` 로 담는다**(예: 신당동 거실 before 0.75 / after 0.667 → 박스는 0.75, after 위아래만 살짝 크롭). 새 세로 hero가 추가되면 `npm run build` 만으로 자동 적용됨(별도 분기 불필요).
 - 포트폴리오 목록(`/project/`) 카드의 `data-type` 은 **공백 구분 다중 타입** — 한 프로젝트가 여러 필터에 걸릴 수 있다(예: 이태원 단독주택 에어비앤비 → `data-type="house commercial"`). `scripts/projects-data.mjs` 의 `extraTypes: ['commercial']` 로 지정하고 `build-pages.mjs` 의 `cardTypes()` 가 조립하며, 목록 필터 JS는 `===` 가 아니라 `.split(' ')` 토큰 매칭을 쓴다. (`type` 자체는 상세 페이지 라벨/`_assets.json` 용 단일 값으로 유지)
 - 모든 페이지 `<head>` 의 `<!-- SEO:START --> … <!-- SEO:END -->` 블록은 **생성물** — 직접 고치면 다음 빌드에 날아간다. title/description/canonical/OG/JSON-LD 를 바꾸려면 `scripts/seo.mjs` 를 고치고 `npm run seo`(정적 페이지) 또는 `npm run build`(포트폴리오) 실행
 - 모든 공개 페이지에 `<link rel="canonical">` 이 **정확히 하나**, 값은 `https://enlivenspace.com` + 경로. `og:url` 도 같은 값
+- **공간이야기는 `/about.html` 에 통합됨 (2026-12)** — `story.html` 은 삭제됐고 `_redirects` 가 `/story.html → /about.html` 301 을 건다. 상단 네비·모바일 메뉴·푸터 어디에도 `/story.html` 링크가 남으면 안 된다(테스트가 잡음). 대표 메시지는 about 페이지의 `<section id="story">` 섹션
 - 상단 네비·푸터 '안내' 컬럼에 `/faq.html` 링크가 있어야 함 (FAQ 페이지가 사이트 전체에서 도달 가능해야 색인됨)
 - 모든 페이지 `<head>` 에는 파비콘 4종 세트가 있어야 함 — PNG 32 icon + apple-touch 180 + manifest 링크 + `theme-color`. 원본은 `images/logo/logo-light.png` (흰색 워드마크) 를 검정 배경에 10% 여백으로 레터박스한 것이며, `npm run favicons` 가 32/180/192/512 PNG 와 `site.webmanifest` 를 생성. (SVG favicon은 원본이 raster 라 의미가 없어 의도적으로 두지 않음 — 테스트가 잔존 참조를 잡아냄. `theme-color` 는 `#ffffff` — 사이트 헤더가 흰색이라 모바일 브라우저 상단 바와 톤 맞춤.)
 
@@ -96,7 +99,19 @@ npm run build  # 포트폴리오 목록/상세 페이지 (같은 seo.mjs 를 imp
 
 `https://enlivenspace.com` (= `SITE_URL`). `enlivespace.com` 과 `enlivespace.pages.dev` 도 같은 Pages 프로젝트를 서빙하므로 **canonical 이 없으면 중복 콘텐츠로 색인된다**. 모든 페이지에 canonical + og:url 이 대표 도메인으로 박히고, 테스트가 이를 강제한다.
 
-> 코드로 할 수 있는 건 canonical 까지다. **301 리디렉션은 Cloudflare 대시보드**(Rules → Redirect Rules)에서 `enlivespace.com/*` → `https://enlivenspace.com/$1` 로 걸어야 완결된다. Pages 의 `_redirects` 는 호스트 기준 매칭을 지원하지 않는다.
+> 코드로 할 수 있는 건 canonical 까지고, **301 리디렉션은 Cloudflare 대시보드**(`enlivespace.com` 존 → Rules → Redirect Rules)에 걸려 있다 — 2026-12-04 설정 완료. Pages 의 `_redirects` 는 호스트 기준 매칭을 지원하지 않아 코드로는 불가능하다.
+>
+> 규칙 `enlivespace.com → enlivenspace.com 301` (단일 리디렉션, 사용자 설정 필터 식):
+>
+> ```
+> 조건: (http.host eq "enlivespace.com" or http.host eq "www.enlivespace.com")
+> 대상: concat("https://enlivenspace.com", http.request.uri.path)   # 동적
+> 상태 코드: 301 / 쿼리 문자열 유지: 켜짐
+> ```
+>
+> 규칙이 `enlivespace.com` 존에만 있으므로 `enlivenspace.com` 쪽 트래픽은 건드리지 않는다. `www.*` 는 현재 두 도메인 모두 DNS 레코드가 없어 동작하지 않지만, 나중에 추가될 때를 대비해 조건에 넣어 뒀다.
+>
+> **`enlivespace.pages.dev` 는 여전히 200 으로 열린다** — Pages 기본 도메인이라 존이 아니고 Redirect Rules 대상이 아니다. canonical 태그로만 중복을 막고 있다.
 
 도메인을 바꾸려면 `seo.mjs` 의 `SITE_URL` 한 줄만 고치고 `npm run seo && npm run build`.
 
@@ -189,8 +204,9 @@ export const SITE_VERIFICATION = {
 
 ```
 enlivespace/
-├── *.html              # 정적 페이지 (about, story, process, faq, reviews, index)
+├── *.html              # 정적 페이지 (about, process, faq, reviews, index) — about 에 공간이야기 통합
 ├── 404.html            # Pages soft-404 방지 — 수동 관리, noindex, canonical 없음
+├── _redirects          # Pages 경로 리디렉션 (/story.html → /about.html 301). 호스트 기준 매칭은 불가
 ├── robots.txt          # 생성물 — npm run seo (AI 크롤러 명시 허용 + 사이트맵 선언)
 ├── sitemap.xml         # 생성물 — npm run seo
 ├── project/            # 포트폴리오 (index.html + 1~6.html)

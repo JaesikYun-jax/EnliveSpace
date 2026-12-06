@@ -19,7 +19,7 @@
 | 5 | LocalBusiness / Organization / FAQPage 구조화 데이터 | ✅ 완료 | 아래 4번 항목 참고 |
 | 6 | 업체 정보·FAQ 를 HTML 텍스트로 | ✅ 완료 | '자주 묻는 질문' 페이지 신설 |
 | 7 | 페이지별 SEO 제목·설명 최적화 | ✅ 완료 | 공개 페이지 14개 전부 |
-| 8 | 두 도메인 통일 및 리디렉션 | ⚠️ 절반 | canonical 은 걸었고, **301 리디렉션은 Cloudflare 설정 필요** |
+| 8 | 두 도메인 통일 및 리디렉션 | ✅ 완료 | canonical + Cloudflare 301 리디렉션 (2026-12-04) |
 | + | (발견) 없는 주소가 전부 홈을 200 으로 응답 | ✅ 고침 | 아래 6번 항목 참고 |
 
 ---
@@ -48,9 +48,9 @@
 현재 **`enlivenspace.com` 과 `enlivespace.com` 둘 다 같은 사이트가 열립니다.** 검색엔진 입장에서는 "똑같은 내용의 사이트 두 개"로 보여서 점수가 반으로 나뉩니다.
 
 - 브랜드 철자(Enliven), 이메일(enlivenspace@naver.com), 인스타(@enlivenspace\_), 블로그(blog.naver.com/enlivenspace)와 맞춰 **`enlivenspace.com` 을 대표 주소로** 잡고 작업했습니다.
-- 코드 쪽 처리(canonical 태그)는 끝났습니다. **남은 건 Cloudflare 에서 `enlivespace.com` → `enlivenspace.com` 301 리디렉션을 거는 것** 하나입니다.
+- 코드 쪽 처리(canonical 태그)와 **Cloudflare 301 리디렉션 설정까지 모두 끝냈습니다** (2026-12-04). 이제 `enlivespace.com/…` 로 들어온 모든 주소는 경로·쿼리를 그대로 유지한 채 `enlivenspace.com/…` 으로 영구 이동(301)합니다.
 
-→ **확인 부탁:** `enlivenspace.com` 이 대표 주소 맞나요? 맞으면 Cloudflare 계정 접근 권한만 주시면 제가 설정하겠습니다. (대시보드 Rules → Redirect Rules, 5분 작업입니다)
+→ **확인 부탁:** `enlivenspace.com` 이 대표 주소가 맞는지만 확인해 주세요. 혹시 `enlivespace.com`(n 없는 쪽)을 대표로 쓰셔야 한다면 방향을 반대로 뒤집으면 되니 알려주시면 됩니다.
 
 ### ③ FAQ 답변 3개 확인
 
@@ -153,7 +153,7 @@ AI 검색은 홈페이지만 잘 만들어서 되는 게 아니라 "여러 곳�
 
 - [ ] 구글 서치콘솔 소유권 확인 코드 전달
 - [ ] 네이버 서치어드바이저 소유권 확인 코드 전달
-- [ ] 대표 도메인이 `enlivenspace.com` 인지 확인 (+ Cloudflare 접근 권한)
+- [ ] 대표 도메인이 `enlivenspace.com` 인지 확인 (301 리디렉션은 설정 완료)
 - [ ] FAQ 답변 3개 확인 (지역 / 기간 / 비용)
 - [ ] 네이버 플레이스·구글 비즈니스 프로필 등록 여부 회신
 - [ ] 추가 정보 (우편번호, 실제 대표번호, 설립연도, 상호 표기)

@@ -459,21 +459,18 @@
       <!-- ░░░ FAB ░░░ -->
       <section class="ds-section" id="fab">
         <h2 class="ds-h2"><span class="ds-num">09</span>플로팅 버튼 (FAB)</h2>
-        <p class="ds-lead">화면 우하단 고정. 평소 상담↔카카오가 7초 주기로 교차하고, 누르면 두 버튼이 위로 펼쳐집니다. 아래 버튼을 눌러보세요.</p>
+        <p class="ds-lead">상담 신청 진입점은 두 곳. 우하단 원형 버튼(베이지 배경 + 검정 글씨)과 좌측 세로 탭(검정 배경 + 베이지 글씨)이며, 둘 다 Tally 상담 폼으로 바로 이동합니다.</p>
         <div class="ds-fab-stage">
-          <div class="fab" id="ds-fab" aria-label="플로팅 액션 (데모)">
+          <div class="fab" id="ds-fab" aria-label="플로팅 액션 (데모)" style="position:absolute">
             <a class="fab-item fab-item--consult" href="#" onclick="return false" aria-label="상담 신청">상담<br/>신청</a>
-            <a class="fab-item fab-item--kakao" href="#" onclick="return false" aria-label="카카오 문의">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.86 1.88 5.36 4.7 6.78l-.95 3.48c-.08.3.25.55.5.38l4.18-2.78c.51.05 1.04.08 1.57.08 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg>
-            </a>
-            <button class="fab-main" id="ds-fab-toggle" type="button" aria-label="문의 메뉴" aria-expanded="false">
-              <span class="fab-face fab-face--consult">상담<br/>신청</span>
-              <span class="fab-face fab-face--kakao"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.86 1.88 5.36 4.7 6.78l-.95 3.48c-.08.3.25.55.5.38l4.18-2.78c.51.05 1.04.08 1.57.08 5.52 0 10-3.58 10-8S17.52 3 12 3z"/></svg></span>
-              <span class="fab-face fab-face--close"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></span>
-            </button>
           </div>
         </div>
-        <p class="ds-note">상담 = 베이지(<code class="ds-code">#F2D679</code>) 배경 + 검정 글씨 / 카카오 = 검정 배경 + 베이지 아이콘. 실제 링크: 상담 → Tally, 카카오 → 채널 <code class="ds-code">/chat</code>.</p>
+        <div class="ds-stage ds-stage--center">
+          <a class="side-consult" href="#" onclick="return false" aria-label="상담 신청" style="position:relative;top:auto;left:auto;transform:none;border-radius:10px">
+            <span class="side-consult-label">상담신청</span>
+          </a>
+        </div>
+        <p class="ds-note">우하단 = 베이지(<code class="ds-code">#F2D679</code>) 배경 + 검정 글씨(<code class="ds-code">.fab-item--consult</code>) / 좌측 = 검정(<code class="ds-code">#171717</code>) 배경 + 베이지 글씨(<code class="ds-code">.side-consult</code>, 세로쓰기). 카카오 토글은 2026-12 제거 — 카카오톡 채널은 푸터 SNS 아이콘에만 남습니다.</p>
       </section>
 
       <!-- ░░░ 헤더 · 푸터 ░░░ -->
@@ -485,7 +482,7 @@
         <div class="ds-stage" style="justify-content:space-between">
           <span class="site-logo"><img src="/images/logo/logo-dark.png" alt="Enliven Space" style="height:40px"/></span>
           <span style="display:flex;gap:24px;font-family:'NanumSquare',sans-serif;font-size:14px;font-weight:700">
-            <span>인라이븐스페이스</span><span>공간이야기</span><span>진행방식</span><span style="color:#a3a3a3">포트폴리오</span><span>후기</span>
+            <span>인라이븐스페이스</span><span>진행방식</span><span>자주 묻는 질문</span><span style="color:#a3a3a3">포트폴리오</span><span>후기</span>
           </span>
         </div>
         <p class="ds-note">고정 + <code class="ds-code">backdrop-blur</code>, 하단 1px 보더. 데스크톱(≥1024)만 가로 메뉴, 그 이하는 햄버거 → 전체화면 오버레이.</p>
@@ -607,13 +604,6 @@
     }
     singleSelect('ds-roomtabs', '.room-tab');
     singleSelect('ds-batoggle', 'button');
-
-    // ── FAB 데모 토글 ──
-    const dsFab = document.getElementById('ds-fab');
-    document.getElementById('ds-fab-toggle').addEventListener('click', () => {
-      const open = dsFab.classList.toggle('is-open');
-      document.getElementById('ds-fab-toggle').setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
 
     // ── 사이드 TOC 스크롤스파이 ──
     const navLinks = [...document.querySelectorAll('.ds-nav a')];
