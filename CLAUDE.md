@@ -122,6 +122,13 @@ npm run build  # 포트폴리오 목록/상세 페이지 (같은 seo.mjs 를 imp
 - **저장소 파일명과 사이트 내부 링크(`href="/about.html"`)는 `.html` 그대로 둔다** — 로컬 미리보기(`python3 -m http.server`)가 확장자 없는 주소를 서빙하지 못하기 때문. 내부 링크는 308 을 한 번 타지만 사용자·크롤러 모두 정상이다
 - **대외적으로 노출되는 주소(canonical, og:url, sitemap, BreadcrumbList)만** `seo.mjs` 의 `canonicalPath()` 로 확장자를 떼서 쓴다
 - 테스트가 사이트맵에 `.html` 로 끝나는 URL 이 하나라도 있으면 실패시킨다
+- **`_redirects` 의 목적지도 `.html` 을 뗀다** — `/story → /about.html` 로 쓰면 301 뒤에 Pages 의 308 이 또 붙어 2단 체인이 된다. 내부 링크와 달리 이 파일은 Pages 에서만 동작하므로 확장자를 뗄 수 있다
+
+### 이메일 주소 — Cloudflare 난독화 끄기
+
+Cloudflare 의 **Scrape Shield → Email Address Obfuscation 은 꺼 둔다** (`enlivenspace.com` 존). 켜져 있으면 Cloudflare 가 페이지의 이메일을 `[email protected]` + JS 디코더로 바꿔 내보내서, `/faq` 하단 '업체 정보' 의 이메일을 크롤러가 못 읽는다 — 업체 정보를 HTML 텍스트로 노출한다는 목적 자체가 깨진다. (JSON-LD 안의 `email` 은 난독화되지 않으므로 구조화 데이터는 영향 없음)
+
+스팸 봇에 이메일이 노출되는 건 감수한다 — 어차피 네이버 블로그·카카오 채널에 공개된 주소다.
 
 ### 구조화 데이터 (JSON-LD)
 
