@@ -1,3 +1,8 @@
 # /story.html 은 2026-12 에 /about.html 로 통합됨 (공간이야기 섹션)
-/story.html  /about.html  301
-/story       /about.html  301
+#
+# 목적지는 확장자 없는 /about — Pages 가 /about.html 을 다시 /about 으로
+# 308 리디렉션하므로, .html 로 보내면 301 → 308 2단 체인이 된다.
+# (내부 링크의 href 는 로컬 미리보기 때문에 .html 을 유지하지만,
+#  이 파일은 Pages 에서만 동작하므로 확장자를 떼는 게 맞다)
+/story.html  /about  301
+/story       /about  301
