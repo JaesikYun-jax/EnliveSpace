@@ -233,6 +233,29 @@ body {
   opacity: 0.55;
 }
 
+/* 네비 우측 끝 상담신청 CTA (PC 전용 — .site-nav 자체가 1024px 미만에서 숨김)
+   검정 배경 + 베이지 글씨, 알약형. 좌측 세로 탭과 같은 색 규칙. */
+.site-nav a.nav-consult {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 22px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: var(--color-kakao-bg);
+  color: var(--color-accent);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.site-nav a.nav-consult:hover {
+  opacity: 1;
+  background: #000;
+  transform: translateY(-1px);
+}
+
 /* mobile menu trigger */
 .menu-toggle {
   display: inline-flex;

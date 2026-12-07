@@ -198,6 +198,22 @@ function checkPageHtml(report, page, html) {
     );
   }
 
+  // 헤더 네비 우측 끝 상담신청 CTA — PC 전용, 전 페이지에 정확히 하나
+  const navBlock = html.match(/<nav class="site-nav"[\s\S]*?<\/nav>/);
+  report.ok(!!navBlock, `${tag} has site-nav`);
+  if (navBlock) {
+    const navCta = [...navBlock[0].matchAll(/<a class="nav-consult"[^>]*>/g)];
+    report.ok(navCta.length === 1, `${tag} site-nav has exactly one 상담신청 CTA`,
+      `found ${navCta.length} <a class="nav-consult">`);
+    if (navCta.length === 1) {
+      report.ok(navCta[0][0].includes(TALLY), `${tag} 네비 상담신청 CTA → Tally URL`,
+        `got: ${navCta[0][0]}`);
+    }
+    // CTA 는 네비의 마지막 항목이어야 함 (후기 다음)
+    report.ok(/<a class="nav-consult"[^>]*>상담신청<\/a>\s*<\/nav>/.test(navBlock[0]),
+      `${tag} 상담신청 CTA is the last nav item`);
+  }
+
   // 좌측 고정 상담신청 위젯 — 전 페이지에 정확히 하나, Tally 링크
   const sideConsult = [...html.matchAll(/<a class="side-consult"[^>]*>/g)];
   report.ok(sideConsult.length === 1, `${tag} has exactly one 좌측 상담신청 위젯`,
@@ -675,6 +691,11 @@ async function main() {
       /@media \(max-width: 1023px\) \{\s*\.side-consult \{ display: none; \}/.test(css),
       'css/style.css hides .side-consult below 1024px (모바일·태블릿)',
       '좌측 세로 탭이 사진을 덮지 않도록 데스크톱에서만 노출한다',
+    );
+    report.ok(
+      /\.site-nav a\.nav-consult \{[^}]*background: var\(--color-kakao-bg\);[^}]*color: var\(--color-accent\);/.test(css),
+      'css/style.css styles .nav-consult as 검정 배경 + 베이지 글씨',
+      '네비 상담신청 CTA 는 --color-kakao-bg 배경 + --color-accent 글씨',
     );
 
     report.section('JS handler sanity');

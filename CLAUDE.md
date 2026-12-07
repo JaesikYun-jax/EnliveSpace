@@ -30,7 +30,8 @@ npm run test
 - 상담 신청 버튼(`data-action="consult"`)은 항상 `https://tally.so/r/J9eROr` 로 연결. `href="#"` 금지
 - 메인을 제외한 페이지의 hero text 오버레이(`<div class="absolute inset-0 ... flex items-end">`)에는 반드시 `z-10` 포함 — 안 그러면 그라디언트가 텍스트를 덮어 흐려짐
 - hero 영역에 `text-white/80`, `text-white/90` 같은 반투명 흰색 금지 (실 사진 위 가독성 떨어짐)
-- 상담 신청 진입점은 **플로팅 2개 + 본문 CTA** — 둘 다 Tally URL 로 직접 링크
+- 상담 신청 진입점은 **헤더 CTA + 플로팅 2개 + 본문 CTA** — 전부 Tally URL 로 직접 링크
+  - 헤더 네비 우측 끝 `.site-nav a.nav-consult` (검정 배경 + 베이지 글씨, 알약형). `.site-nav` 자체가 1024px 미만에서 숨겨지므로 PC 전용이며, **네비의 마지막 항목**이어야 한다(테스트가 강제)
   - 우하단 원형 `.fab > .fab-item--consult` (베이지 배경 + 검정 글씨). **카카오 토글은 2026-12 제거** — `fab-main`/`fab-face`/`fab-item--kakao` 가 되살아나면 테스트가 실패한다. 카카오톡 채널은 푸터 SNS 아이콘에만 남는다
   - 좌측 세로 탭 `.side-consult > .side-consult-label` (검정 `#171717` 배경 + 베이지 `#F2D679` 글씨, `writing-mode: vertical-rl`). 전 페이지에 정확히 하나. **1024px 미만에서는 `display: none`** — 모바일·태블릿에서 사진 위를 덮기 때문이며 기준은 햄버거 메뉴 분기와 동일(테스트가 CSS 를 직접 검사)
 - `js/main.js` 의 consult/kakao 클릭 핸들러는 **`href` 기준으로 placeholder 판정** (`data-url`이 아님 — 그 속성은 더 이상 사용 안 함)
