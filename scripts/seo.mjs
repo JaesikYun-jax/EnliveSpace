@@ -20,7 +20,7 @@ export const SITE_URL = 'https://enlivenspace.com';
 //   naver  : 네이버 서치어드바이저 → 사이트 등록 → HTML 태그 방식
 export const SITE_VERIFICATION = {
   google: 'T4-0MwR6v-ZcZwvtEBT_O3EN4icoNI-JWsCi2K1mcn0',
-  naver: '',
+  naver: '7906dd11ade2c0b95b38f1d65d3093a729a79182',
 };
 
 // Cloudflare Pages 는 `/about.html` 요청을 `/about` 로 308 리디렉션한다(확장자 제거).
