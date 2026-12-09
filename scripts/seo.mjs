@@ -19,7 +19,7 @@ export const SITE_URL = 'https://enlivenspace.com';
 //   google : Google Search Console → 속성 추가 → HTML 태그 방식
 //   naver  : 네이버 서치어드바이저 → 사이트 등록 → HTML 태그 방식
 export const SITE_VERIFICATION = {
-  google: '',
+  google: 'T4-0MwR6v-ZcZwvtEBT_O3EN4icoNI-JWsCi2K1mcn0',
   naver: '',
 };
 
