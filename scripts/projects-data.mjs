@@ -41,6 +41,9 @@ export const PROJECTS = [
       'bed-c': '침실-C',
       entrance: '현관',
     },
+    // 3D 둘러보기 — 있으면 상세 페이지에 입구(제목 옆 버튼 + 갤러리 아래 배너)가 생긴다.
+    // 이 폴더 안에 배너 이미지 cover-640.webp / cover-1200.webp 가 있어야 한다.
+    tour3d: '/3d/pangyo/',
   },
 
   // ── 2. 성복역 롯데캐슬 골드타운 ──
