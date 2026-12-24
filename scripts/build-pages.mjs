@@ -346,6 +346,37 @@ function renderMoreButtons(project, manifest) {
     .join('\n          ');
 }
 
+// 3D 둘러보기 입구 — projects-data 의 tour3d 가 있는 프로젝트에만 붙는다.
+function renderTourButton(project) {
+  if (!project.tour3d) return '';
+  return `
+            <a href="${project.tour3d}" class="inline-flex items-center gap-2 border border-ink bg-ink text-white px-4 py-2 rounded-full text-sm font-kr font-bold hover:bg-ink-2 transition-colors">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l8.5 4.75v9.5L12 21.5l-8.5-4.75v-9.5z"/><path d="M3.5 7.25L12 12l8.5-4.75M12 12v9.5"/></svg>
+              3D 둘러보기
+            </a>`;
+}
+
+function renderTourBanner(project) {
+  if (!project.tour3d) return '';
+  const dir = project.tour3d;
+  return `
+    <section class="px-5 sm:px-10 pb-16 sm:pb-20">
+      <a href="${dir}" id="tour3d" class="group max-w-[1440px] mx-auto grid grid-cols-1 md:grid-cols-2 items-center overflow-hidden" style="background:#e4e1db;">
+        <div class="px-6 pt-10 sm:px-10 md:py-14 lg:px-16">
+          <h2 class="font-kr font-black text-2xl sm:text-3xl leading-snug tracking-tight mb-4" style="word-break:keep-all;">집 전체를 3D로 걸어보세요</h2>
+          <p class="font-kr text-ink-2 text-sm sm:text-base leading-relaxed mb-7" style="word-break:keep-all;">거실부터 침실, 욕실까지 직접 걸어 다니며 볼 수 있어요. 촬영한 자리에서 실제 사진과 비교해 볼 수도 있습니다.</p>
+          <span class="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-ink text-white font-kr font-bold text-sm sm:text-base group-hover:bg-ink-2 transition-colors">
+            3D로 둘러보기
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 7H13M13 7L8 2M13 7L8 12"/></svg>
+          </span>
+          <p class="font-kr text-ink-2 text-xs leading-relaxed mt-6" style="word-break:keep-all;">시공 사진을 바탕으로 재구성한 화면이라 실제 치수·마감과 차이가 있을 수 있어요.</p>
+        </div>
+        <img src="${dir}cover-1200.webp" srcset="${dir}cover-640.webp 640w, ${dir}cover-1200.webp 1200w" sizes="(min-width: 768px) 50vw, 100vw" width="1200" height="1057" alt="${project.title}을 위에서 내려다본 3D 화면" loading="lazy" class="w-full h-auto block" />
+      </a>
+    </section>
+`;
+}
+
 function buildDetailHTML(project, manifest) {
   // pick main hero (living section preferred, else first section with pair)
   const sectionOrder = Object.keys(project.sectionLabels);
@@ -412,7 +443,7 @@ ${HEADER}
             <h1 class="font-kr font-black text-2xl sm:text-3xl md:text-4xl mb-3 tracking-tight">${project.title}</h1>
             <p class="font-kr text-ink-2 text-sm sm:text-base">${project.subtitle}</p>
           </div>
-          <div>
+          <div${project.tour3d ? ' class="flex items-center gap-2 flex-wrap"' : ''}>${renderTourButton(project)}
             <button id="share-trigger" class="inline-flex items-center gap-2 border border-black/15 px-4 py-2 rounded-full text-sm font-kr font-bold hover:bg-ink hover:text-white hover:border-ink transition-colors" type="button">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
               공유하기
@@ -440,7 +471,7 @@ ${HEADER}
         </div>
       </div>
     </section>
-
+${renderTourBanner(project)}
     <section class="px-5 sm:px-10 pb-16 sm:pb-20">
       <div class="max-w-[1440px] mx-auto border-t border-black/15 pt-10 sm:pt-12">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16">

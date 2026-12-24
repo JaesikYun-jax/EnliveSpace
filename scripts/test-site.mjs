@@ -15,6 +15,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE_URL, PAGE_SEO, FAQ, BUSINESS, SITE_VERIFICATION, canonicalPath } from './seo.mjs';
+import { PROJECTS } from './projects-data.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -592,6 +593,57 @@ async function checkAsset(report, base, urlPath, name = urlPath) {
   report.ok(r.ok, `asset ${name} reachable (HTTP ${r.status})`, urlPath);
 }
 
+// 3D 둘러보기 — projects-data 의 tour3d 가 있는 프로젝트만 상세 페이지에 입구가 있고,
+// 3D 화면이 부르는 파일(모형·조명·질감·비교 사진)이 하나도 빠지지 않아야 한다.
+async function check3dTours(report, base) {
+  for (const p of PROJECTS) {
+    const page = `/project/${p.slug}.html`;
+    const r = await fetch(base + page);
+    if (!r.ok) continue; // 사진 대기중 프로젝트는 상세 페이지가 없다
+    const html = await r.text();
+    const links = [...html.matchAll(/<a href="(\/3d\/[^"]*)"/g)].map((m) => m[1]);
+    if (!p.tour3d) {
+      report.ok(links.length === 0, `${page} has no 3D link (tour3d 없음)`, JSON.stringify(links));
+      continue;
+    }
+    report.ok(links.length === 2 && links.every((l) => l === p.tour3d),
+      `${page} links to ${p.tour3d} from the title and the banner`, JSON.stringify(links));
+    report.ok(/실제 치수·마감과 차이가 있을 수 있어요/.test(html),
+      `${page} says the 3D view is a reconstruction`, '추정으로 만든 화면이라 안내 문구를 빼면 안 된다');
+
+    const dir = p.tour3d;
+    const vr = await fetch(base + dir);
+    report.ok(vr.ok, `${dir} reachable (HTTP ${vr.status})`);
+    if (!vr.ok) continue;
+    const v = await vr.text();
+    report.ok(/<meta name="robots" content="[^"]*noindex[^"]*"/.test(v),
+      `${dir} declares robots noindex`, '본문 없는 화면이라 색인은 상세 페이지로 모은다');
+    report.ok(v.includes(`href="${page}"`), `${dir} links back to ${page}`, '돌아갈 길이 없으면 막다른 페이지가 된다');
+    report.ok(!/시제품/.test(v), `${dir} has no 시제품 wording`);
+    report.ok(v.includes(`<meta property="og:image" content="${SITE_URL}${dir}cover.jpg">`),
+      `${dir} og:image uses the canonical domain`);
+
+    const src = await (await fetch(`${base}${dir}src/viewer.js`)).text();
+    const mats = await (await fetch(`${base}${dir}src/materials.json`)).json();
+    const photoDir = src.match(/const PH = '([^']+)'/)?.[1];
+    const photos = [...src.matchAll(/\{ id: '[^']+',[^\n]*? src: '([^']+)'/g)].map((m) => m[1]);
+    report.ok(photos.length > 0 && !!photoDir, `${dir} lists comparison photos (${photos.length})`);
+    const rooms = ['bed-a', 'bed-b', 'bed-c'], baths = ['bath-a', 'bath-b'];
+    const files = [
+      'viewer.js', 'cover.jpg', 'cover-640.webp', 'cover-1200.webp', 'room.glb',
+      ...[...rooms, ...baths].map((n) => `${n}.glb`),
+      ...['shell', 'items'].flatMap((n) => ['day', 'evening'].flatMap((m) => [4096, 2048].map((z) => `lightmap/${n}_${m}_${z}.webp`))),
+      ...rooms.flatMap((n) => ['day', 'evening'].flatMap((m) => [2048, 1024].map((z) => `lightmap/${n}_${m}_${z}.webp`))),
+      ...baths.flatMap((n) => [1536, 768].map((z) => `lightmap/${n}_${z}.webp`)),
+      ...new Set(Object.values(mats).flatMap((m) => [m.tex, m.nrm]).filter(Boolean).map((n) => `tex/${n}.webp`)),
+    ].map((f) => dir + f).concat(photos.flatMap((n) => ['-600', ''].map((z) => `${photoDir}${n}${z}.webp`)));
+    // 한 번에 몰아 보내면 python http.server 가 연결을 흘린다 → 하나씩
+    const missing = [];
+    for (const f of files) if (!(await fetch(base + f, { method: 'HEAD' })).ok) missing.push(f);
+    report.ok(missing.length === 0, `${dir} — all ${files.length} files it loads are reachable`, JSON.stringify(missing));
+  }
+}
+
 // ---- Main ------------------------------------------------------------------
 async function main() {
   const report = new Reporter();
@@ -640,6 +692,10 @@ async function main() {
       checkSecretEntryLink(report, page, html);
       checkSecretPageHtml(report, page, html);
     }
+
+    // ---- 3D 둘러보기 ----
+    report.section('3D 둘러보기');
+    await check3dTours(report, base);
 
     // ---- Required assets ----
     report.section('Required static assets');

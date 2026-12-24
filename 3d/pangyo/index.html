@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, follow">
+<meta name="theme-color" content="#ffffff">
+<title>판교원9단지 한림풀에버 3D 둘러보기 | 인라이븐스페이스</title>
+<meta name="description" content="인라이븐스페이스가 시공한 판교원9단지 한림풀에버 29평을 3D로 걸어 다니며 둘러보세요.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="인라이븐스페이스">
+<meta property="og:title" content="판교원9단지 한림풀에버 3D 둘러보기">
+<meta property="og:description" content="시공한 집을 3D로 걸어 다니며 둘러보세요.">
+<meta property="og:url" content="https://enlivenspace.com/3d/pangyo/">
+<meta property="og:image" content="https://enlivenspace.com/3d/pangyo/cover.jpg">
+<link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/images/favicon-180.png">
+<style>
+@import url('https://hangeul.pstatic.net/hangeul_static/css/nanum-square.css');
+:root{--ink:#171717;--accent:#F2D679;--paper:rgba(255,255,255,.92);--line:rgba(23,23,23,.12);--r:999px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#e4e1db;color:var(--ink);font:700 14px/1.4 'NanumSquare','Apple SD Gothic Neo','Noto Sans KR',sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#view{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline:0;user-select:none}
+.bar{position:fixed;left:0;right:0;display:flex;align-items:center;gap:12px;padding:16px 20px;pointer-events:none;z-index:5}
+.bar>*{pointer-events:auto}
+#top{top:env(safe-area-inset-top,0);justify-content:space-between}
+.home{display:flex;align-items:center;gap:14px;background:var(--paper);border-radius:var(--r);padding:0 20px;height:44px;text-decoration:none;color:inherit;min-width:0}
+.home svg{flex:none}
+.home img{height:30px;width:auto;display:block;flex:none}
+.home span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:14px;border-left:1px solid var(--line)}
+.home em{font-style:normal;color:#525252;margin-left:8px}
+.ctl{display:flex;gap:8px;flex:none}
+.seg{display:flex;background:var(--paper);border-radius:var(--r);padding:4px;height:44px}
+.seg button{padding:0 16px;border-radius:var(--r);white-space:nowrap;transition:background .2s,color .2s}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+#l-eve[aria-pressed=true]{background:var(--accent);color:var(--ink)}
+#bottom{bottom:env(safe-area-inset-bottom,0);align-items:flex-end;justify-content:space-between;gap:24px}
+.rooms{display:flex;gap:6px;flex:none}
+.rooms button{height:40px;padding:0 16px;border-radius:var(--r);background:var(--paper);white-space:nowrap;transition:background .2s,color .2s}
+.rooms button[aria-current]{background:var(--ink);color:#fff}
+@media(hover:hover){.rooms button:hover{background:var(--ink);color:#fff}.ph:hover img{outline-color:var(--ink)}}
+.shots{min-width:0;background:var(--paper);border-radius:14px;padding:10px 12px 10px}
+.shots p{font-size:13px;margin:0 2px 8px}
+#photos{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:-3px;padding:3px}
+#photos::-webkit-scrollbar{display:none}
+.ph{flex:none;width:108px;padding:0;text-align:left;font-size:12px}
+.ph img{display:block;width:108px;height:68px;object-fit:cover;border-radius:7px;outline:2px solid transparent;outline-offset:1px;transition:outline-color .2s}
+.ph span{display:block;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph[aria-pressed=true] img{outline-color:var(--ink)}
+#hint{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(23,23,23,.86);color:#fff;padding:12px 22px;border-radius:var(--r);pointer-events:none;transition:opacity .5s;z-index:4;white-space:nowrap;max-width:calc(100vw - 32px)}
+#hint.off{opacity:0}
+body[data-mode=plan] #hint{top:96px}
+#compare{position:fixed;opacity:0;visibility:hidden;transition:opacity .35s;z-index:3;--w:50%;box-shadow:0 0 0 1px rgba(255,255,255,.65)}
+#compare.on{opacity:1;visibility:visible}
+#compare img{position:absolute;inset:0;width:100%;height:100%;display:block;clip-path:inset(0 calc(100% - var(--w)) 0 0)}
+#compare::after{content:'';position:absolute;top:0;bottom:0;left:var(--w);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 6px rgba(0,0,0,.35);pointer-events:none}
+#knob{position:absolute;top:50%;left:var(--w);width:44px;height:44px;margin:-22px;border-radius:50%;background:#fff;display:grid;place-items:center;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.25);z-index:1}
+#wipe{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0;touch-action:none}
+#wipe:focus-visible~#knob{outline:3px solid var(--ink);outline-offset:2px}
+.tag{position:absolute;top:12px;padding:5px 12px;border-radius:var(--r);background:rgba(23,23,23,.78);color:#fff;font-size:12px;pointer-events:none}
+.tag.a{left:12px}.tag.b{right:12px}
+#capbar{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:none;align-items:center;gap:6px;background:var(--ink);color:#fff;border-radius:var(--r);padding:4px 4px 4px 20px;z-index:6;max-width:calc(100vw - 24px)}
+#cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#exit{background:#fff;color:var(--ink);height:36px;padding:0 16px;border-radius:var(--r);white-space:nowrap}
+body[data-photo] #capbar{display:flex}
+#loading{position:fixed;inset:0;background:#fff;z-index:20;display:grid;place-content:center;justify-items:center;gap:22px;transition:opacity .8s;padding:24px;text-align:center}
+#loading img{width:210px;height:auto}
+#loading i{display:block;width:210px;height:2px;background:var(--line);overflow:hidden}
+#bar{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .3s}
+#loading small{font-size:13px;color:#525252;margin-top:-10px}
+#loading.fail small{display:none}
+#loading.done{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
+#loading.fail i{display:none}
+@media(max-width:1360px){#bottom{flex-direction:column;align-items:stretch;gap:10px}.rooms{overflow-x:auto;scrollbar-width:none}.shots{align-self:stretch}}
+@media(max-width:760px){.bar{padding:10px}.home{padding:0 14px}.home span{display:none}.seg button{padding:0 11px;font-size:13px}.ctl{gap:6px}.shots p{display:none}.ph,.ph img{width:92px}.ph img{height:58px}#capbar{bottom:calc(168px + env(safe-area-inset-bottom,0px))}#hint{white-space:normal;text-align:center;word-break:keep-all;text-wrap:balance;border-radius:18px;width:max-content}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style>
+</head>
+<body data-mode="walk" data-light="day">
+<canvas id="view" tabindex="0" aria-label="판교원9단지 집 전체 3D 화면. 거실, 주방, 현관, 침실 세 곳, 욕실 두 곳. 드래그로 둘러보고 W A S D 키로 걸어 다닐 수 있어요."></canvas>
+<header class="bar" id="top">
+  <a class="home" href="/project/6.html" aria-label="판교원9단지 포트폴리오로 돌아가기"><svg width="9" height="14" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 1 1.5 7l6 6"/></svg><img src="/images/logo/logo-dark.png" alt="Enliven Space"><span>판교원9단지 한림풀에버<em>3D 둘러보기</em></span></a>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="보기 방식"><button type="button" id="m-walk" aria-pressed="true">걸어보기</button><button type="button" id="m-plan" aria-pressed="false">전체 보기</button></div>
+    <div class="seg" role="group" aria-label="조명"><button type="button" id="l-day" aria-pressed="true">낮</button><button type="button" id="l-eve" aria-pressed="false">저녁</button></div>
+  </div>
+</header>
+<p id="hint" role="status">드래그해서 둘러보고, 바닥을 누르면 그 자리로 걸어가요</p>
+<div id="compare"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt=""><span class="tag a">실제 사진</span><span class="tag b">3D</span><input id="wipe" type="range" min="0" max="100" step="0.1" value="50" aria-label="실제 사진과 3D 비교 위치"><span id="knob" aria-hidden="true"><svg width="20" height="12" viewBox="0 0 20 12" fill="none" stroke="#171717" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 1 1 6l5 5M14 1l5 5-5 5"/></svg></span></div>
+<div id="capbar"><span id="cap"></span><button type="button" id="exit">비교 닫기</button></div>
+<footer class="bar" id="bottom">
+  <nav class="rooms" aria-label="공간 이동"><button type="button" data-room="living">거실</button><button type="button" data-room="kitchen">주방</button><button type="button" data-room="foyer">현관</button><button type="button" data-room="bed-a">침실 A</button><button type="button" data-room="bed-b">침실 B</button><button type="button" data-room="bed-c">침실 C</button><button type="button" data-room="bath-a">욕실 A</button><button type="button" data-room="bath-b">욕실 B</button></nav>
+  <section class="shots" aria-label="실제 사진과 비교"><p>촬영한 자리에서 실제 사진과 비교하기</p><div id="photos"></div></section>
+</footer>
+<div id="loading" role="status"><img src="/images/logo/logo-dark.png" alt="Enliven Space"><i><b id="bar"></b></i><span id="load-text">공간을 불러오고 있어요</span><small>시공 사진을 바탕으로 재구성한 화면이라<br>실제 치수·마감과 차이가 있을 수 있어요</small></div>
+<script type="module" src="viewer.js"></script>
+</body>
+</html>

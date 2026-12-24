@@ -178,6 +178,16 @@ export const SITE_VERIFICATION = {
 
 코드 밖의 작업은 `SEO_요청사항.md` 에 정리돼 있다 (서치콘솔/서치어드바이저 계정 등록, 도메인 301, 네이버 플레이스·구글 비즈니스 프로필, FAQ 답변 확정 등). 같은 내용을 대표님께 카톡으로 보낼 수 있게 일반 텍스트로 끊어 놓은 것이 `SEO_카톡전달용.md`.
 
+## 3D 둘러보기 (`/3d/pangyo/`)
+
+판교원9단지 집 전체를 걸어 다니며 보는 three.js 화면. 사진에서 치수를 **역산한 추정 모형**이라 "실제 치수·마감과 차이가 있을 수 있어요" 안내를 빼지 않는다(테스트가 강제).
+
+- **입구는 판교 상세 페이지(`/project/6.html`) 두 곳** — 제목 옆 '3D 둘러보기' 버튼 + 갤러리 아래 배너(`#tour3d`). `projects-data.mjs` 의 `tour3d: '/3d/pangyo/'` 가 켜고, `build-pages.mjs` 의 `renderTourButton` / `renderTourBanner` 가 그린다. 값이 없는 프로젝트에는 아무것도 안 붙는다
+- **`noindex` 이고 사이트맵에 넣지 않는다** — 본문 텍스트가 없는 화면이라 검색 유입은 상세 페이지로 모은다. canonical 도 두지 않는다. 카톡 공유용 OG 태그만 있다(`cover.jpg`)
+- **`/3d/pangyo/index.html` 은 수동 관리**, `viewer.js`·`*.glb`·`lightmap/` 은 생성물. 소스와 재생성 방법은 `3d/pangyo/src/README.md`
+- `*.glb` 와 `lightmap/` 은 **반드시 같은 빌드에서 나온 것끼리** 써야 한다(섞이면 조명이 어긋난다). 그래서 `/3d/*` 는 이미지 캐시 규칙을 따로 두지 않고 기본값(매번 재검증)을 쓴다
+- 비교 사진은 `images/projects/06-pangyo/` 의 webp 를 직접 부른다 — 판교 사진 번호가 바뀌면 `src/viewer.js` 의 `PHOTOS` 도 고치고 다시 번들할 것(테스트가 누락을 잡는다)
+
 ## 비공개(secret) 포트폴리오
 
 링크를 받은 사람만, 그리고 비밀번호를 아는 사람만 볼 수 있는 포트폴리오 페이지.
@@ -218,6 +228,7 @@ enlivespace/
 ├── robots.txt          # 생성물 — npm run seo (AI 크롤러 명시 허용 + 사이트맵 선언)
 ├── sitemap.xml         # 생성물 — npm run seo
 ├── project/            # 포트폴리오 (index.html + 1~6.html)
+├── 3d/pangyo/          # 판교 3D 둘러보기 — index.html(수동) + viewer.js·glb·lightmap(생성물) + src/(소스)
 ├── secret/             # 비공개 포트폴리오 (링크+비밀번호) — index.html + 1.html, 수동 관리
 ├── images/
 │   ├── logo/           # 헤더용(dark) / 푸터용(light), 1x · 2x
